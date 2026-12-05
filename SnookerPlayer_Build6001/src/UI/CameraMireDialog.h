@@ -31,7 +31,9 @@ class QComboBox;
 //     tourne d'un angle libre pour mesurer de combien la camera est
 //     tournee par rapport aux rails de la table ;
 //   - marqueurs ArUco reconnus, avec leur numero (ceux attendus pour
-//     cette camera en vert).
+//     cette camera en vert) ;
+//   - PLACE : on indique si la camera est cote baulk, au centre ou cote
+//     noire, independamment de son index systeme.
 // Utilisable sans marqueurs ni calibration. Ouvre la camera en direct :
 // si un suivi camera est deja en cours, la camera peut etre occupee.
 // =====================================================================
@@ -47,13 +49,15 @@ private:
     void tick();
     void drawMire(cv::Mat& frame) const;
 
-    int m_cameraIndex;
+    int m_cameraIndex;  // index donne par le systeme (ouverture de la camera)
+    int m_position = 0; // place au-dessus de la table : 0, 1 (centre) ou 2
     cv::VideoCapture m_capture;
     QTimer* m_timer = nullptr;
     QLabel* m_video = nullptr;
     QLabel* m_status = nullptr;
     QSpinBox* m_heightSpin = nullptr;
     QSpinBox* m_fovSpin = nullptr;
+    QComboBox* m_positionBox = nullptr;
     QComboBox* m_orientationBox = nullptr;
     QDoubleSpinBox* m_angleSpin = nullptr;
     QDoubleSpinBox* m_tiltSpin = nullptr;

@@ -47,11 +47,12 @@ namespace
         return QCoreApplication::applicationDirPath() + "/settings.ini";
     }
 
-    // Marqueurs attendus par camera (voir ArucoCalibrationTool.cpp) et
-    // longueur de la zone couverte le long de la table (cm).
-    std::vector<int> expectedMarkerIds(int cameraIndex)
+    // Marqueurs attendus par position (voir ArucoCalibrationTool.cpp) et
+    // longueur de la zone couverte le long de la table (cm). Position : 0 =
+    // camera 1 (baulk), 1 = camera 2 (centre), 2 = camera 3 (noire).
+    std::vector<int> expectedMarkerIds(int position)
     {
-        switch (cameraIndex)
+        switch (position)
         {
         case 0: return { 1, 2, 3, 4 };
         case 1: return { 5, 6 };
@@ -59,9 +60,14 @@ namespace
         }
     }
 
-    double zoneLengthCm(int cameraIndex)
+    double zoneLengthCm(int position)
     {
-        return cameraIndex == 1 ? 97.0 : 130.0;
+        return position == 1 ? 97.0 : 130.0;
+    }
+
+    double defaultTiltDeg(int position)
+    {
+        return position == 1 ? 0.0 : 4.0;
     }
 
     QString checkStyle()
@@ -95,6 +101,30 @@ CameraMireDialog::CameraMireDialog(int cameraIndex, QWidget* parent)
     root->addWidget(m_status);
 
     QSettings settings(settingsFilePath(), QSettings::IniFormat);
+
+    // L'index donne par le systeme ne correspond pas toujours a la place de
+    // la camera au-dessus de la table (sur Mac, une camera USB seule prend
+    // souvent l'index 0) : la position se choisit donc ici.
+    const int defaultPosition = std::min(std::max(cameraIndex, 0), 2);
+    m_position = std::min(std::max(settings.value(QString("mire/position_%1").arg(cameraIndex),
+                                                  defaultPosition).toInt(), 0), 2);
+
+    const QString comboStyle =
+        "QComboBox { background-color: " + kPanel + "; color: " + kWhite + ";"
+        "border: 1px solid " + kBorder + "; border-radius: 6px; padding: 4px 8px; }"
+        "QComboBox QAbstractItemView { background-color: " + kPanel + "; color: " + kWhite + "; }";
+
+    QHBoxLayout* position = new QHBoxLayout();
+    position->setSpacing(14);
+    position->addWidget(new QLabel("Place de cette camera :", this));
+    m_positionBox = new QComboBox(this);
+    m_positionBox->addItems({ "Camera 1 - cote baulk (zone 130 cm)", "Camera 2 - centre (zone 97 cm)",
+                              "Camera 3 - cote noire (zone 130 cm)" });
+    m_positionBox->setCurrentIndex(m_position);
+    m_positionBox->setStyleSheet(comboStyle);
+    position->addWidget(m_positionBox);
+    position->addStretch(1);
+    root->addLayout(position);
 
     QHBoxLayout* row = new QHBoxLayout();
     row->setSpacing(14);
@@ -137,11 +167,7 @@ CameraMireDialog::CameraMireDialog(int cameraIndex, QWidget* parent)
         savedOrientation = settings.value("mire/flip", false).toBool() ? 2 : 0; // ancien reglage
     }
     m_orientationBox->setCurrentIndex(std::min(std::max(savedOrientation, 0), 3));
-    m_orientationBox->setStyleSheet(
-        "QComboBox { background-color: " + kPanel + "; color: " + kWhite + ";"
-        "border: 1px solid " + kBorder + "; border-radius: 6px; padding: 4px 8px; }"
-        "QComboBox QAbstractItemView { background-color: " + kPanel + "; color: " + kWhite + "; }"
-    );
+    m_orientationBox->setStyleSheet(comboStyle);
     orientation->addWidget(m_orientationBox);
 
     orientation->addWidget(new QLabel("Rotation du cadre (deg) :", this));
@@ -163,13 +189,21 @@ CameraMireDialog::CameraMireDialog(int cameraIndex, QWidget* parent)
     m_tiltSpin->setRange(-20.0, 20.0);
     m_tiltSpin->setSingleStep(0.5);
     m_tiltSpin->setDecimals(1);
-    const double defaultTilt = (m_cameraIndex == 1) ? 0.0 : 4.0;
-    m_tiltSpin->setValue(settings.value(QString("mire/inclinaison_%1").arg(m_cameraIndex), defaultTilt).toDouble());
+    m_tiltSpin->setValue(settings.value(QString("mire/inclinaison_%1").arg(m_position),
+                                        defaultTiltDeg(m_position)).toDouble());
     tilt->addWidget(m_tiltSpin);
-    tilt->addWidget(new QLabel(m_cameraIndex == 1 ? "(camera 2 : verticale, 0 deg)"
-                                                  : "(cameras 1 et 3 : environ 4 deg vers le bout de la table)", this));
+    tilt->addWidget(new QLabel("(camera 2 : 0 deg ; cameras 1 et 3 : environ 4 deg vers le bout)", this));
     tilt->addStretch(1);
     root->addLayout(tilt);
+
+    // Chaque position garde sa propre inclinaison.
+    connect(m_positionBox, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int newPosition) {
+        QSettings saved(settingsFilePath(), QSettings::IniFormat);
+        saved.setValue(QString("mire/inclinaison_%1").arg(m_position), m_tiltSpin->value());
+        m_position = newPosition;
+        m_tiltSpin->setValue(saved.value(QString("mire/inclinaison_%1").arg(m_position),
+                                         defaultTiltDeg(m_position)).toDouble());
+    });
 
     QPushButton* closeButton = new QPushButton("Fermer", this);
     closeButton->setStyleSheet(
@@ -206,7 +240,8 @@ CameraMireDialog::~CameraMireDialog()
     settings.setValue("mire/hauteur", m_heightSpin->value());
     settings.setValue("mire/fov", m_fovSpin->value());
     settings.setValue("mire/orientation", m_orientationBox->currentIndex());
-    settings.setValue(QString("mire/inclinaison_%1").arg(m_cameraIndex), m_tiltSpin->value());
+    settings.setValue(QString("mire/inclinaison_%1").arg(m_position), m_tiltSpin->value());
+    settings.setValue(QString("mire/position_%1").arg(m_cameraIndex), m_position);
     settings.sync();
     if (m_capture.isOpened())
     {
@@ -278,7 +313,7 @@ void CameraMireDialog::drawMire(cv::Mat& frame) const
         // Cadre vu par une camera a la hauteur H, inclinee de theta autour de
         // l'axe horizontal de l'image (modele sans distorsion), et dont l'axe
         // optique vise le centre de la zone. Theta = 0 : simple rectangle.
-        const double zoneL = zoneLengthCm(m_cameraIndex);
+        const double zoneL = zoneLengthCm(m_position);
         const double camH = m_heightSpin->value();
         const double theta = m_tiltSpin->value() * CV_PI / 180.0;
         const double focal = pxPerCm * camH;
@@ -319,7 +354,7 @@ void CameraMireDialog::drawMire(cv::Mat& frame) const
                     cv::FONT_HERSHEY_SIMPLEX, 0.6, color, 2);
         frameText = QString("Cadre : %1 x %2 cm (1 cm = %3 px)%4")
                         .arg(kTableWidthCm, 0, 'f', 0)
-                        .arg(zoneLengthCm(m_cameraIndex), 0, 'f', 0)
+                        .arg(zoneL, 0, 'f', 0)
                         .arg(pxPerCm, 0, 'f', 1)
                         .arg(fits ? "" : " - trop grand pour l'image : monter la camera");
         if (std::abs(m_tiltSpin->value()) > 0.01 && bottomWidthPx > 1.0)
@@ -351,7 +386,7 @@ void CameraMireDialog::drawMire(cv::Mat& frame) const
         std::vector<std::vector<cv::Point2f>> rejected;
         detector.detectMarkers(frame, corners, ids, rejected);
 
-        const std::vector<int> expected = expectedMarkerIds(m_cameraIndex);
+        const std::vector<int> expected = expectedMarkerIds(m_position);
         std::map<int, bool> seen;
         for (size_t i = 0; i < ids.size(); ++i)
         {
