@@ -25,8 +25,13 @@ de la camera, vues dans QuickTime Player.
 | Champ de vision diagonal a regler dans la mire | ~92 degres |
 | Diametre d'une bille a l'image (1280x720) | ~30 px |
 
-Image nette, bien eclairee, sans gros reflet. Les 5 billes posees (2 rouges,
-noire, blanche, bleue) sont tres bien contrastees.
+Image nette, bien eclairee, sans gros reflet. Billes posees : 2 rouges, noire,
+bleue et **rose** (entre la noire et la bleue).
+
+**Rose surexposee** : elle apparait blanche/creme (moyenne R 254, V 253, B 242 ;
+rouge sature sur 98 % de sa surface) et a d'abord ete prise pour la blanche.
+Les rouges, la noire et la bleue restent bien identifiables. A tester : moins de
+lumiere ou une exposition plus basse, rose et blanche posees cote a cote.
 
 ## Precision
 
@@ -88,3 +93,14 @@ Compile et tests OK, **pas encore valide a l'ecran**.
 Les marqueurs ne servent que pendant la calibration. Les retirer ensuite est
 possible ; recalibrer si la camera ou la table bouge. Noter leur emplacement
 sur le bois.
+
+
+## Complement du 2026-12-27 (camera au-dessus des billes jaune, verte, marron)
+
+- Camera deplacee cote baulk, 126 cm : distances mesurees a 2-3 % sans calibration
+  (jaune-marron-verte : 29,5 cm de chaque cote ; vert-marron 30,5 cm ; blanche-marron 38 cm).
+- La camera est inclinee d'environ 8 deg vers le bas de l'image (mire : -7 a -8,5 deg) et tournee
+  d'environ 1,5 deg (cote gauche du cadre parallele a la bande, pas le droit).
+- Bille rose : centre surexpose (R253 V248 B228, saturation 24 % contre 2 % pour la blanche).
+- Exposition manuelle impossible sous macOS pour la ELP (seulement auto / verrouillee) :
+  reduire la lumiere, utiliser Webcam Settings, ou curseur Windows (non fait).
