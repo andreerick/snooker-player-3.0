@@ -2,6 +2,7 @@
 #include "SpeechAnnouncer.h"
 #include "UiUtils.h"
 #include "CameraMireDialog.h"
+#include "CameraSetup.h"
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -82,17 +83,6 @@ namespace
     // renvoyer "non detectee" par erreur (le peripherique est deja
     // ouvert ailleurs) -- limitation connue, pas grave pour un simple
     // indicateur de statut consulte depuis les parametres.
-    bool isCameraAvailable(int index)
-    {
-        cv::VideoCapture capture;
-        bool opened = capture.open(index);
-        if (opened)
-        {
-            capture.release();
-        }
-        return opened;
-    }
-
     // Lance CalibrationTool.exe (executable separe, voir CMakeLists.txt)
     // sur la camera `index` en flux live -- meme dossier que
     // SnookerPlayer.exe puisque c'est une cible soeur du meme projet
@@ -313,22 +303,30 @@ SettingsDialog::SettingsDialog(QWidget* parent)
     // --- Camera ---
     QVBoxLayout* cameraCard = addSettingsCard(layout, content, "CAMERA");
 
-    for (int index = 0; index < 3; ++index)
+    // Chaque ligne = une PLACE au-dessus de la table (camera 1, 2, 3). La
+    // camera branchee a cette place est retrouvee automatiquement (voir
+    // CameraSetup) : on n'a plus a se soucier de son index systeme.
+    const CameraSetup::Placements cameraPlacements = CameraSetup::placements();
+    for (int position = 0; position < 3; ++position)
     {
+        const CameraSetup::Placement slot = cameraPlacements[position];
+        const int index = slot.openCvIndex;
+        const bool detected = slot.present;
+
         QWidget* row = new QWidget(content);
         QHBoxLayout* rowLayout = new QHBoxLayout(row);
         rowLayout->setContentsMargins(0, 0, 0, 0);
 
-        bool detected = isCameraAvailable(index);
         QLabel* statusDot = new QLabel(row);
         statusDot->setFixedSize(10, 10);
         statusDot->setStyleSheet(
             "background-color: " + QString(detected ? kGreen : kRed) + "; border-radius: 5px;"
         );
         QLabel* statusText = new QLabel(
-            "Camera " + QString::number(index) + " : " + (detected ? "detectee" : "non detectee"), row
+            CameraSetup::title(position) + " : " + (detected ? "detectee" : "non branchee"), row
         );
         statusText->setStyleSheet("color: " + kWhite + "; font-size: 12px; background: transparent;");
+        statusText->setToolTip(CameraSetup::where(position));
 
         QPushButton* calibrateButton = new QPushButton("Calibrer...", row);
         calibrateButton->setStyleSheet(smallButtonStyle);
@@ -352,11 +350,20 @@ SettingsDialog::SettingsDialog(QWidget* parent)
         rowLayout->addWidget(mireButton);
         rowLayout->addWidget(calibrateButton);
         cameraCard->addWidget(row);
+
+        QLabel* whereLabel = new QLabel(
+            "    " + CameraSetup::where(position)
+            + (detected && !slot.deviceName.isEmpty() ? "  (" + slot.deviceName + ")" : QString()), content
+        );
+        whereLabel->setStyleSheet("color: " + kGray + "; font-size: 10px; background: transparent;");
+        cameraCard->addWidget(whereLabel);
     }
 
     QLabel* cameraHint = new QLabel(
-        "Statut verifie a l'ouverture de cette fenetre. Si un match avec suivi camera est deja en cours, "
-        "les cameras utilisees peuvent apparaitre \"non detectees\" ici (deja ouvertes ailleurs).",
+        "Chaque camera est reconnue par son port USB : rebranchee au meme port, elle retrouve sa place "
+        "(camera 1 = cote baulk, 2 = centre, 3 = cote noire). Une camera jamais vue prend la premiere "
+        "place libre ; on peut la changer dans la mire. Si un suivi camera est deja en cours, "
+        "les cameras utilisees peuvent etre deja ouvertes ailleurs.",
         content
     );
     cameraHint->setWordWrap(true);

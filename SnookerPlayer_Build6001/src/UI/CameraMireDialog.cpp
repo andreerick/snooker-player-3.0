@@ -1,5 +1,6 @@
 #include "CameraMireDialog.h"
 #include "UiUtils.h"
+#include "CameraSetup.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -105,9 +106,15 @@ CameraMireDialog::CameraMireDialog(int cameraIndex, QWidget* parent)
     // L'index donne par le systeme ne correspond pas toujours a la place de
     // la camera au-dessus de la table (sur Mac, une camera USB seule prend
     // souvent l'index 0) : la position se choisit donc ici.
+    // La place est reconnue automatiquement (CameraSetup : port USB de la
+    // camera) ; a defaut, ancien reglage memorise, puis index.
     const int defaultPosition = std::min(std::max(cameraIndex, 0), 2);
-    m_position = std::min(std::max(settings.value(QString("mire/position_%1").arg(cameraIndex),
-                                                  defaultPosition).toInt(), 0), 2);
+    const int knownPosition = CameraSetup::positionForOpenCvIndex(cameraIndex);
+    m_position = knownPosition >= 0
+        ? knownPosition
+        : std::min(std::max(settings.value(QString("mire/position_%1").arg(cameraIndex),
+                                           defaultPosition).toInt(), 0), 2);
+    setWindowTitle("Mire de cadrage - " + CameraSetup::title(m_position));
 
     const QString comboStyle =
         "QComboBox { background-color: " + kPanel + "; color: " + kWhite + ";"
@@ -201,6 +208,8 @@ CameraMireDialog::CameraMireDialog(int cameraIndex, QWidget* parent)
         QSettings saved(settingsFilePath(), QSettings::IniFormat);
         saved.setValue(QString("mire/inclinaison_%1").arg(m_position), m_tiltSpin->value());
         m_position = newPosition;
+        CameraSetup::setPositionForOpenCvIndex(m_cameraIndex, newPosition);
+        setWindowTitle("Mire de cadrage - " + CameraSetup::title(m_position));
         m_tiltSpin->setValue(saved.value(QString("mire/inclinaison_%1").arg(m_position),
                                          defaultTiltDeg(m_position)).toDouble());
     });
@@ -241,7 +250,6 @@ CameraMireDialog::~CameraMireDialog()
     settings.setValue("mire/fov", m_fovSpin->value());
     settings.setValue("mire/orientation", m_orientationBox->currentIndex());
     settings.setValue(QString("mire/inclinaison_%1").arg(m_position), m_tiltSpin->value());
-    settings.setValue(QString("mire/position_%1").arg(m_cameraIndex), m_position);
     settings.sync();
     if (m_capture.isOpened())
     {

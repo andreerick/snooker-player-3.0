@@ -7,6 +7,8 @@
 #include <cmath>
 #include <cstdio>
 #include <limits>
+#include <stdexcept>
+#include <string>
 
 // =====================================================================
 // Outil de calibration AUTOMATIQUE par marqueurs ArUco
@@ -37,6 +39,16 @@
 // (bord haut) de d cm vers le baulk, le 6 (bord bas) de d cm vers la
 // noire. Sans l'option, d = 0 (marqueurs face a face a 178,5 cm).
 //   Exemple : ArucoCalibrationTool.exe --decalage 10 1 <image_ou_flux>
+//
+// OPTIONS pour des marqueurs poses ailleurs qu'aux positions du manuel :
+//   --largeur <cm>        distance en travers, de centre a centre, entre un
+//                         marqueur HAUT et le marqueur BAS en face (sur les
+//                         bordures : plus que les 178 cm de la surface de jeu)
+//   --longueur <x1> <x2>  cameras 1 et 3 : distance depuis le bord de la bande
+//                         cote baulk des 2 paires de marqueurs
+//   --hauteur <camera> <marqueurs>  hauteurs en cm au-dessus du tapis ; corrige
+//                         la calibration pour qu'elle porte sur le plan des
+//                         centres de billes et non sur celui des marqueurs
 // =====================================================================
 
 struct MarkerInfo { int id; std::string description; };
@@ -69,6 +81,16 @@ struct CameraMarkerSpec
 // (option --decalage). 0 = marqueurs face a face.
 float g_centerMarkerOffsetCm = 0.0f;
 
+const float TABLE_PLAY_WIDTH_CM = 178.0f;
+const float TABLE_PLAY_LENGTH_CM = 357.0f;
+const float BALL_CENTER_HEIGHT_CM = 2.625f; // bille de 52,5 mm
+
+float g_markerWidthCm = TABLE_PLAY_WIDTH_CM; // --largeur
+float g_x1Cm = -1.0f;                        // --longueur
+float g_x2Cm = -1.0f;
+float g_cameraHeightCm = 0.0f;               // --hauteur (0 = pas de correction)
+float g_markerHeightCm = 0.0f;
+
 void printCenterOffsetInfo(int cameraIndex)
 {
     if (cameraIndex != 1)
@@ -86,25 +108,32 @@ void printCenterOffsetInfo(int cameraIndex)
 
 CameraMarkerSpec getCameraMarkerSpec(int cameraIndex)
 {
-    const float W = 178.0f; // largeur reelle de la table (cm)
+    // Rebords HAUT et BAS des marqueurs, centres sur la largeur de la table.
+    const float yh = (TABLE_PLAY_WIDTH_CM - g_markerWidthCm) / 2.0f;
+    const float yb = yh + g_markerWidthCm;
+    auto pairs = [&](float defaultX1, float defaultX2) {
+        const float x1 = g_x1Cm >= 0.f ? g_x1Cm : defaultX1;
+        const float x2 = g_x2Cm >= 0.f ? g_x2Cm : defaultX2;
+        return std::vector<cv::Point2f>{ {x1, yh}, {x2, yh}, {x2, yb}, {x1, yb} };
+    };
     CameraMarkerSpec spec;
     switch (cameraIndex)
     {
     case 0: // Camera 1, jaune/verte/marron, inclinee ~4 deg, zone 0->130cm
         spec.tilted = true;
         spec.ids = { 1, 2, 4, 3 };
-        spec.tableCm = { {0.f, 0.f}, {130.f, 0.f}, {130.f, W}, {0.f, W} };
+        spec.tableCm = pairs(0.f, 130.f);
         break;
     case 1: // Camera 2, bleue/centre, verticale, zone 130->227cm (centree sur 178.5)
         spec.tilted = false;
         spec.ids = { 5, 6 };
         // Marqueur 5 (bord haut) : d cm vers le baulk ; marqueur 6 (bord bas) : d cm vers la noire.
-        spec.tableCm = { {178.5f - g_centerMarkerOffsetCm, 0.f}, {178.5f + g_centerMarkerOffsetCm, W} };
+        spec.tableCm = { {178.5f - g_centerMarkerOffsetCm, yh}, {178.5f + g_centerMarkerOffsetCm, yb} };
         break;
     case 2: // Camera 3, rouges/rose/noire, inclinee ~4 deg, zone 227->357cm
         spec.tilted = true;
         spec.ids = { 7, 8, 10, 9 };
-        spec.tableCm = { {227.f, 0.f}, {357.f, 0.f}, {357.f, W}, {227.f, W} };
+        spec.tableCm = pairs(227.f, 357.f);
         break;
     }
     return spec;
@@ -205,8 +234,6 @@ void runPositionCheck(int cameraIndex, const std::string& source)
     const float SQUARENESS_MIN = 0.85f;   // en dessous : trapeze trop marque -> camera inclinee
     const float ANGLE_DEV_MAX = 15.0f;    // degres d'ecart a 90 tolere sur un coin
     const float SIZE_RATIO_MIN = 0.85f;   // rapport min entre les 2 marqueurs haut/bas (camera verticale uniquement)
-    const float TABLE_WIDTH_CM = 178.0f;  // distance reelle entre les 2 marqueurs haut/bas de la camera verticale
-    const float ZONE_LENGTH_CM = 130.0f;  // distance reelle entre les 2 marqueurs du rebord HAUT (cameras inclinees)
     const float OFFSET_MAX_CM = 5.0f;     // decalage tolere entre le centre image et la cible (mire)
 
     auto drawCrosshair = [](cv::Mat& img, cv::Point2f c, int size, const cv::Scalar& color) {
@@ -217,6 +244,9 @@ void runPositionCheck(int cameraIndex, const std::string& source)
     };
 
     CameraMarkerSpec spec = getCameraMarkerSpec(cameraIndex);
+    // Distance reelle entre les 2 premiers marqueurs : en travers (camera
+    // verticale) ou le long du rebord HAUT (cameras inclinees).
+    const float firstPairCm = static_cast<float>(cv::norm(spec.tableCm[1] - spec.tableCm[0]));
 
     bool isNumber = !source.empty() && std::all_of(source.begin(), source.end(), ::isdigit);
     cv::VideoCapture cap;
@@ -310,7 +340,7 @@ void runPositionCheck(int cameraIndex, const std::string& source)
             // de sa zone (pas juste a plat, mais aussi bien centree).
             cv::Point2f midpoint = (gHaut.center + gBas.center) * 0.5f;
             float markerDistPx = static_cast<float>(cv::norm(gHaut.center - gBas.center));
-            float pxPerCm = markerDistPx / TABLE_WIDTH_CM;
+            float pxPerCm = markerDistPx / firstPairCm;
             float offsetPx = static_cast<float>(cv::norm(midpoint - imgCenter));
             float offsetCm = pxPerCm > 1e-3f ? offsetPx / pxPerCm : std::numeric_limits<float>::infinity();
             bool centeredOk = std::isfinite(offsetCm) && offsetCm <= OFFSET_MAX_CM;
@@ -365,7 +395,7 @@ void runPositionCheck(int cameraIndex, const std::string& source)
             // Echelle px->cm approximative via le cote HAUT (entre les 2 premiers marqueurs,
             // distance reelle connue = largeur de la zone, 130cm).
             float topDistPx = static_cast<float>(cv::norm(geoms[0].center - geoms[1].center));
-            float pxPerCm = topDistPx / ZONE_LENGTH_CM;
+            float pxPerCm = topDistPx / firstPairCm;
             float offsetPx = static_cast<float>(cv::norm(centroid - imgCenter));
             float offsetCm = pxPerCm > 1e-3f ? offsetPx / pxPerCm : std::numeric_limits<float>::infinity();
             bool centeredOk = std::isfinite(offsetCm) && offsetCm <= OFFSET_MAX_CM;
@@ -446,6 +476,47 @@ int main(int argc, char** argv)
             g_centerMarkerOffsetCm = value;
             i++;
         }
+        else if (std::string(argv[i]) == "--largeur" || std::string(argv[i]) == "--longueur"
+                 || std::string(argv[i]) == "--hauteur")
+        {
+            const std::string option = argv[i];
+            const int count = option == "--largeur" ? 1 : 2;
+            float v[2] = { 0.0f, 0.0f };
+            try
+            {
+                if (i + count >= argc) throw std::invalid_argument("manquant");
+                for (int k = 0; k < count; k++) v[k] = std::stof(argv[i + 1 + k]);
+            }
+            catch (const std::exception&)
+            {
+                std::cout << "Erreur : " << option << " attend " << count << " valeur(s) en cm." << std::endl;
+                return 1;
+            }
+            bool valid = true;
+            if (option == "--largeur")
+            {
+                valid = v[0] >= TABLE_PLAY_WIDTH_CM - 30.0f && v[0] <= TABLE_PLAY_WIDTH_CM + 30.0f;
+                g_markerWidthCm = v[0];
+            }
+            else if (option == "--longueur")
+            {
+                valid = v[0] >= 0.0f && v[0] < v[1] && v[1] <= TABLE_PLAY_LENGTH_CM + 15.0f;
+                g_x1Cm = v[0];
+                g_x2Cm = v[1];
+            }
+            else
+            {
+                valid = v[0] >= 50.0f && v[0] <= 400.0f && v[1] >= 0.0f && v[1] <= 20.0f;
+                g_cameraHeightCm = v[0];
+                g_markerHeightCm = v[1];
+            }
+            if (!valid)
+            {
+                std::cout << "Erreur : valeurs de " << option << " hors limites." << std::endl;
+                return 1;
+            }
+            i += count;
+        }
         else
         {
             filteredArgs.push_back(argv[i]);
@@ -484,6 +555,7 @@ int main(int argc, char** argv)
         std::cout << "  Tester le positionnement      : ArucoCalibrationTool.exe --check <index_camera 0/1/2> <image_ou_index_flux>" << std::endl;
         std::cout << "  Calibrer une camera (definitif): ArucoCalibrationTool.exe <index_camera 0/1/2> <image_ou_index_flux>" << std::endl;
         std::cout << "  Option (camera 2) : --decalage <cm>  decalage des marqueurs 5 et 6 par rapport a la poche du milieu" << std::endl;
+        std::cout << "  Options : --largeur <cm>  --longueur <x1> <x2>  --hauteur <camera_cm> <marqueurs_cm>" << std::endl;
         return 1;
     }
 
@@ -562,6 +634,28 @@ int main(int argc, char** argv)
         for (size_t i = 0; i < spec.ids.size(); i++) std::cout << "ID " << spec.ids[i] << (i + 1 < spec.ids.size() ? ", " : "");
         std::cout << std::endl;
         return 1;
+    }
+
+    // Correction de hauteur : un point vu sur le plan des marqueurs est,
+    // sur le plan des centres de billes, un peu plus loin ou plus pres de
+    // l'aplomb de la camera. L'aplomb est estime par le centre de l'image.
+    if (g_cameraHeightCm > 0.0f)
+    {
+        CameraCalibration first;
+        const bool firstOk = spec.tilted
+            ? first.calibrate({ markerCenters[spec.ids[0]], markerCenters[spec.ids[1]],
+                                markerCenters[spec.ids[2]], markerCenters[spec.ids[3]] }, spec.tableCm)
+            : first.calibrateFromTwoPoints(markerCenters[spec.ids[0]], markerCenters[spec.ids[1]],
+                                           spec.tableCm[0], spec.tableCm[1]);
+        if (!firstOk)
+        {
+            std::cout << "Echec de la calibration." << std::endl;
+            return 1;
+        }
+        const cv::Point2f nadir = first.imageToTable(cv::Point2f(frame.cols / 2.0f, frame.rows / 2.0f));
+        const float k = (g_cameraHeightCm - BALL_CENTER_HEIGHT_CM) / (g_cameraHeightCm - g_markerHeightCm);
+        for (auto& p : spec.tableCm) p = nadir + (p - nadir) * k;
+        std::cout << "Correction de hauteur appliquee : facteur " << k << std::endl;
     }
 
     CameraCalibration calib;

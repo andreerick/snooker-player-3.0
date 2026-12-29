@@ -1,4 +1,5 @@
 #include "MainWindow.h"
+#include "CameraSetup.h"
 
 #include "ShotHistory.h"
 #include "../Storage/MatchStorage.h"
@@ -4739,10 +4740,24 @@ void MainWindow::toggleVisionTracking()
         return;
     }
 
-    if (!m_camera.open(0))
+    // Chaque camera est retrouvee par sa PLACE au-dessus de la table (voir
+    // CameraSetup) : camera 1 (baulk), 2 (centre), 3 (noire). m_camera reste
+    // la camera principale : la camera 1 si elle est branchee, sinon la
+    // premiere camera disponible (une seule camera branchee = mode simple).
+    const CameraSetup::Placements cameraPlacements = CameraSetup::placements();
+    int mainIndex = -1;
+    for (const CameraSetup::Placement& slot : cameraPlacements)
+    {
+        if (slot.present)
+        {
+            mainIndex = slot.openCvIndex;
+            break;
+        }
+    }
+    if (mainIndex < 0 || !m_camera.open(mainIndex))
     {
         showStyledMessage(this, QMessageBox::Warning, "Suivi camera",
-            "Aucune camera detectee (index 0). Verifiez qu'une camera est branchee.");
+            "Aucune camera detectee. Verifiez qu'une camera est branchee.");
         return;
     }
 
@@ -4762,8 +4777,12 @@ void MainWindow::toggleVisionTracking()
     // de developpement avec une seule webcam, en attendant les 3
     // cameras reelles), on repart en mode simple (camera 0 seule) plutot
     // que d'echouer completement : c'est le comportement d'avant.
-    bool cam1Opened = m_camera1.open(1);
-    bool cam2Opened = cam1Opened && m_camera2.open(2);
+    // Mode 3 cameras : les trois places doivent etre occupees ; m_camera =
+    // camera 1 (deja ouverte ci-dessus), m_camera1 = camera 2, m_camera2 =
+    // camera 3 (meme ordre qu'avant).
+    const bool allPresent = cameraPlacements[0].present && cameraPlacements[1].present && cameraPlacements[2].present;
+    bool cam1Opened = allPresent && m_camera1.open(cameraPlacements[1].openCvIndex);
+    bool cam2Opened = cam1Opened && m_camera2.open(cameraPlacements[2].openCvIndex);
     m_multiCameraMode = cam1Opened && cam2Opened;
 
     if (m_multiCameraMode)

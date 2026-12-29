@@ -20,3 +20,6 @@ players_photos/
 tournoi.json
 settings.ini
 table.ini
+
+# Calibrations des cameras, propres a cette installation
+/calibration/

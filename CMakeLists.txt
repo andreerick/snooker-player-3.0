@@ -5,6 +5,13 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 
+# macOS : l'identification stable des cameras (AVFoundation) est ecrite en
+# Objective-C++ (CameraEnumerator.mm).
+if(APPLE)
+    enable_language(OBJCXX)
+    set(CMAKE_OBJCXX_STANDARD 20)
+endif()
+
 if(WIN32)
     list(APPEND CMAKE_PREFIX_PATH
         "C:/Qt/6.11.1/msvc2022_64"
@@ -48,6 +55,8 @@ add_library(MesureVision STATIC
     ShotAnalyzer.h
     SnookerGeometry.cpp
     SnookerGeometry.h
+    CameraRegistry.cpp
+    CameraRegistry.h
 )
 target_include_directories(MesureVision PUBLIC
     ${OpenCV_INCLUDE_DIRS}
@@ -134,6 +143,14 @@ target_compile_definitions(EngineTests PRIVATE
     SCENARIO_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/scenarios")
 add_test(NAME EngineTests COMMAND EngineTests)
 
+# Tests de l'attribution automatique des cameras a leur place (logique pure).
+add_executable(CameraRegistryTests
+    tests/CameraRegistryTests.cpp
+    CameraRegistry.cpp
+)
+target_include_directories(CameraRegistryTests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+add_test(NAME CameraRegistryTests COMMAND CameraRegistryTests)
+
 # Tests de la logique Championnat/Tournoi (TournamentManager, Qt Core seul).
 add_executable(CompetitionTests
     tests/CompetitionTests.cpp
@@ -188,6 +205,9 @@ qt_add_executable(SnookerPlayer
     SnookerPlayer_Build6001/src/UI/ExerciseSessions.h
     SnookerPlayer_Build6001/src/UI/CameraMireDialog.cpp
     SnookerPlayer_Build6001/src/UI/CameraMireDialog.h
+    SnookerPlayer_Build6001/src/UI/CameraSetup.cpp
+    SnookerPlayer_Build6001/src/UI/CameraSetup.h
+    SnookerPlayer_Build6001/src/UI/CameraEnumerator.h
     SnookerPlayer_Build6001/src/UI/UiUtils.cpp
     SnookerPlayer_Build6001/src/UI/UiUtils.h
 
@@ -245,6 +265,17 @@ target_link_libraries(SnookerPlayer PRIVATE Qt6::Widgets Qt6::TextToSpeech Qt6::
 # Sur macOS/Linux, cpp-httplib utilise directement les sockets POSIX du systeme.
 if(WIN32)
     target_link_libraries(SnookerPlayer PRIVATE ws2_32)
+endif()
+
+# Liste des cameras avec identifiant stable : AVFoundation sur macOS, sinon
+# version de repli (camera 1/2/3 = index 0/1/2).
+if(APPLE)
+    target_sources(SnookerPlayer PRIVATE SnookerPlayer_Build6001/src/UI/CameraEnumerator.mm)
+    set_source_files_properties(SnookerPlayer_Build6001/src/UI/CameraEnumerator.mm
+        PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+    target_link_libraries(SnookerPlayer PRIVATE "-framework AVFoundation" "-framework CoreMedia" "-framework Foundation")
+else()
+    target_sources(SnookerPlayer PRIVATE SnookerPlayer_Build6001/src/UI/CameraEnumerator.cpp)
 endif()
 
 if(APPLE)

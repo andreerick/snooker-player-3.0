@@ -70,3 +70,23 @@ transferer le contexte, pas a figer une repartition du travail.
 - `docs/manuel_calibration_cameras.docx` — geometrie/roles des 3 cameras (authoritative)
 - `ArucoCalibrationTool.cpp` — ou l'ouverture par index brut se trouve actuellement
 - Montage physique : pince de fixation sur le rail + boitier caméra + bras flexible, cameras reliees au Mac (4 ports USB-C) via des extendeurs USB-vers-Ethernet-vers-USB sur 3-5m
+
+## Etat au 2026-12-29 (session Mac)
+
+Fait :
+- macOS : la camera est reconnue par son port USB (`uniqueID` AVFoundation) et
+  affectee a sa place sur la table (`CameraRegistry`, `CameraEnumerator.mm`,
+  `CameraSetup`, `settings.ini [cameras]`). Les 3 ELP ont le meme numero de
+  serie : c'est le port qui les distingue.
+- Windows : `CameraEnumerator.cpp` n'est qu'un bouchon (retour a "index = place").
+  Pas encore compile ni teste sous Windows.
+- `ArucoCalibrationTool` : options `--largeur`, `--longueur`, `--hauteur` pour des
+  marqueurs poses ailleurs qu'aux positions du manuel.
+- Camera 3 calibree et verifiee sur le Mac : environ 1 cm d'ecart sur 1 m.
+
+Reste a faire :
+- camera 2 : `calibrateFromTwoPoints` n'admet pas de reflexion, alors que la pose
+  du guide (`guide_pose_marqueurs_aruco.pdf`) donne un repere en miroir ;
+- l'application de match ne charge pas encore `camera_N.yml` ;
+- macOS : sortir `settings.ini` et les autres donnees du paquet `.app` (chaque
+  ecriture casse la signature).

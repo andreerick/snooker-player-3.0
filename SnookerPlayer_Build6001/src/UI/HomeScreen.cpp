@@ -1,4 +1,5 @@
 #include "HomeScreen.h"
+#include "CameraSetup.h"
 
 #include <QPainter>
 #include <QImage>
@@ -72,23 +73,12 @@ namespace
     // quel -- juste un intitule de section, pas une affirmation de fait).
     const QRect kStatusTextRect(480, 864, 550, 32);
 
-    // Sonde brievement chaque camera (meme methode que SettingsDialog::
-    // isCameraAvailable()) pour compter combien sont reellement
-    // detectees -- fait une seule fois a la construction (sondage lent),
-    // voir m_cameraCount.
+    // Compte les cameras de table reconnues (voir CameraSetup : sur macOS,
+    // les webcams du Mac / iPhone ne comptent pas). Fait une seule fois a la
+    // construction, voir m_cameraCount.
     int countAvailableCameras()
     {
-        int count = 0;
-        for (int index = 0; index < 3; ++index)
-        {
-            cv::VideoCapture capture;
-            if (capture.open(index))
-            {
-                ++count;
-                capture.release();
-            }
-        }
-        return count;
+        return CameraSetup::presentCount();
     }
 
     // Verifie que l'ecriture locale fonctionne reellement (au lieu
