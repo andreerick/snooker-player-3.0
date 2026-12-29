@@ -80,9 +80,10 @@ Fait :
   serie : c'est le port qui les distingue.
 - Windows : `CameraEnumerator.cpp` n'est qu'un bouchon (retour a "index = place").
   Pas encore compile ni teste sous Windows.
-- `ArucoCalibrationTool` : options `--largeur`, `--longueur`, `--hauteur` pour des
+- `ArucoCalibrationTool` : options `--largeur`, `--longueur`, `--hauteur`, `--inclinaison` pour des
   marqueurs poses ailleurs qu'aux positions du manuel.
-- Camera 3 calibree et verifiee sur le Mac : environ 1 cm d'ecart sur 1 m.
+- Camera 3 calibree et verifiee sur le Mac : environ 1 cm d'ecart sur 1 m (8 mm sur
+  toute la largeur). Deformation de l'objectif negligeable : ne pas la corriger.
 
 Reste a faire :
 - camera 2 : `calibrateFromTwoPoints` n'admet pas de reflexion, alors que la pose

@@ -49,6 +49,9 @@
 //   --hauteur <camera> <marqueurs>  hauteurs en cm au-dessus du tapis ; corrige
 //                         la calibration pour qu'elle porte sur le plan des
 //                         centres de billes et non sur celui des marqueurs
+//   --inclinaison <deg>   inclinaison lue dans la mire (+ = vers le haut de
+//                         l'image) ; sert a situer l'aplomb de la camera pour
+//                         la correction de hauteur
 // =====================================================================
 
 struct MarkerInfo { int id; std::string description; };
@@ -90,6 +93,7 @@ float g_x1Cm = -1.0f;                        // --longueur
 float g_x2Cm = -1.0f;
 float g_cameraHeightCm = 0.0f;               // --hauteur (0 = pas de correction)
 float g_markerHeightCm = 0.0f;
+float g_tiltDeg = 0.0f;                      // --inclinaison
 
 void printCenterOffsetInfo(int cameraIndex)
 {
@@ -477,10 +481,10 @@ int main(int argc, char** argv)
             i++;
         }
         else if (std::string(argv[i]) == "--largeur" || std::string(argv[i]) == "--longueur"
-                 || std::string(argv[i]) == "--hauteur")
+                 || std::string(argv[i]) == "--hauteur" || std::string(argv[i]) == "--inclinaison")
         {
             const std::string option = argv[i];
-            const int count = option == "--largeur" ? 1 : 2;
+            const int count = (option == "--largeur" || option == "--inclinaison") ? 1 : 2;
             float v[2] = { 0.0f, 0.0f };
             try
             {
@@ -503,6 +507,11 @@ int main(int argc, char** argv)
                 valid = v[0] >= 0.0f && v[0] < v[1] && v[1] <= TABLE_PLAY_LENGTH_CM + 15.0f;
                 g_x1Cm = v[0];
                 g_x2Cm = v[1];
+            }
+            else if (option == "--inclinaison")
+            {
+                valid = v[0] >= -45.0f && v[0] <= 45.0f;
+                g_tiltDeg = v[0];
             }
             else
             {
@@ -555,7 +564,7 @@ int main(int argc, char** argv)
         std::cout << "  Tester le positionnement      : ArucoCalibrationTool.exe --check <index_camera 0/1/2> <image_ou_index_flux>" << std::endl;
         std::cout << "  Calibrer une camera (definitif): ArucoCalibrationTool.exe <index_camera 0/1/2> <image_ou_index_flux>" << std::endl;
         std::cout << "  Option (camera 2) : --decalage <cm>  decalage des marqueurs 5 et 6 par rapport a la poche du milieu" << std::endl;
-        std::cout << "  Options : --largeur <cm>  --longueur <x1> <x2>  --hauteur <camera_cm> <marqueurs_cm>" << std::endl;
+        std::cout << "  Options : --largeur <cm>  --longueur <x1> <x2>  --hauteur <camera_cm> <marqueurs_cm>  --inclinaison <deg>" << std::endl;
         return 1;
     }
 
@@ -638,7 +647,8 @@ int main(int argc, char** argv)
 
     // Correction de hauteur : un point vu sur le plan des marqueurs est,
     // sur le plan des centres de billes, un peu plus loin ou plus pres de
-    // l'aplomb de la camera. L'aplomb est estime par le centre de l'image.
+    // l'aplomb de la camera. L'aplomb part du centre de l'image,
+    // decale selon l'inclinaison (--inclinaison).
     if (g_cameraHeightCm > 0.0f)
     {
         CameraCalibration first;
@@ -652,7 +662,13 @@ int main(int argc, char** argv)
             std::cout << "Echec de la calibration." << std::endl;
             return 1;
         }
-        const cv::Point2f nadir = first.imageToTable(cv::Point2f(frame.cols / 2.0f, frame.rows / 2.0f));
+        const cv::Point2f middle(frame.cols / 2.0f, frame.rows / 2.0f);
+        const cv::Point2f aimed = first.imageToTable(middle);
+        cv::Point2f up = first.imageToTable(middle - cv::Point2f(0.f, 100.f)) - aimed;
+        up *= 1.0f / static_cast<float>(cv::norm(up));
+        const float tiltShiftCm = (g_cameraHeightCm - g_markerHeightCm)
+                                  * std::tan(g_tiltDeg * static_cast<float>(CV_PI) / 180.0f);
+        const cv::Point2f nadir = aimed - up * tiltShiftCm;
         const float k = (g_cameraHeightCm - BALL_CENTER_HEIGHT_CM) / (g_cameraHeightCm - g_markerHeightCm);
         for (auto& p : spec.tableCm) p = nadir + (p - nadir) * k;
         std::cout << "Correction de hauteur appliquee : facteur " << k << std::endl;
