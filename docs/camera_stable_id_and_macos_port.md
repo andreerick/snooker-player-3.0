@@ -106,3 +106,25 @@ Reste a faire :
 - A faire : calibrer les cameras 1 et 2 ; la detection des couleurs de
   `BallDetector` n'est pas fiable sur les photos ELP (rouges non trouvees,
   couleurs inventees), y compris sur les photos non assemblees.
+
+## Pose des marqueurs prevue (decidee le 2026-12-30, pas encore essayee)
+
+Toutes les cotes partent des jonctions bande/bois. Dans la largeur (1868 mm
+mesures), le bord du papier touche la jonction, bande blanche de 28 mm vers
+l'exterieur. Dans la longueur, distance au centre du marqueur :
+
+| Marqueurs | Depuis la jonction du bout | Distance |
+|---|---|---|
+| 1, 3 | baulk | 200 mm |
+| 2, 4 | baulk | 1180 mm |
+| 5 | baulk | 1680 mm |
+| 6 | noire | 1680 mm |
+| 7, 9 | noire | 1180 mm |
+| 8, 10 | noire | 200 mm |
+
+`ArucoCalibrationTool --longueur` attend des cm depuis le bord de la bande :
+retirer 4,4 cm aux distances ci-dessus.
+
+A mesurer : longueur de jonction a jonction ; distance du bord du papier au
+centre du carre noir. Cables USB de 10 m commandes (prendre des cables actifs) ;
+les cameras sont reconnues par leur port USB, a verifier apres changement.
