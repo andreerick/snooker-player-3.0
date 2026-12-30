@@ -57,7 +57,12 @@ bool CameraCalibration::calibrateFromTwoPoints(
 )
 {
     // Vecteur entre les 2 points, cote image et cote reel (cm).
+    // Vue de dessus, l'image (x a droite, y vers le bas) et la table
+    // (x depuis le baulk, y depuis le bord jaune) sont en miroir l'une de
+    // l'autre, quelle que soit la rotation de la camera : on inverse donc
+    // le y image avant de chercher la rotation.
     cv::Point2f dImg = imagePoint2 - imagePoint1;
+    dImg.y = -dImg.y;
     cv::Point2f dReal = tablePoint2Cm - tablePoint1Cm;
 
     double imgLen = std::sqrt(dImg.x * dImg.x + dImg.y * dImg.y);
@@ -90,6 +95,8 @@ bool CameraCalibration::calibrateFromTwoPoints(
     double b = -scale * sinA;
     double c = scale * sinA;
     double d = scale * cosA;
+    b = -b; // miroir : applique au y de l'image d'origine
+    d = -d;
     double tx = tablePoint1Cm.x - (a * imagePoint1.x + b * imagePoint1.y);
     double ty = tablePoint1Cm.y - (c * imagePoint1.x + d * imagePoint1.y);
 
@@ -124,6 +131,21 @@ bool CameraCalibration::isCalibrated() const
     return m_calibrated;
 }
 
+cv::Mat CameraCalibration::homography() const
+{
+    return m_calibrated ? m_homography.clone() : cv::Mat();
+}
+
+void CameraCalibration::setImageSize(const cv::Size& size)
+{
+    m_imageSize = size;
+}
+
+cv::Size CameraCalibration::imageSize() const
+{
+    return m_imageSize;
+}
+
 bool CameraCalibration::saveToFile(const std::string& path) const
 {
     if (!m_calibrated)
@@ -139,6 +161,8 @@ bool CameraCalibration::saveToFile(const std::string& path) const
         return false;
     }
     fs << "homography" << m_homography;
+    fs << "image_width" << m_imageSize.width;
+    fs << "image_height" << m_imageSize.height;
     fs.release();
     return true;
 }
@@ -153,6 +177,11 @@ bool CameraCalibration::loadFromFile(const std::string& path)
         return false;
     }
     fs["homography"] >> m_homography;
+    m_imageSize = cv::Size(3840, 2160);
+    if (!fs["image_width"].empty() && !fs["image_height"].empty())
+    {
+        m_imageSize = cv::Size(static_cast<int>(fs["image_width"]), static_cast<int>(fs["image_height"]));
+    }
     fs.release();
 
     if (m_homography.empty())

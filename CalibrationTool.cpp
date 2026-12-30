@@ -188,6 +188,7 @@ int main(int argc, char** argv)
     // Calcul et sauvegarde de la calibration
     // -----------------------------------------------------------------
     CameraCalibration calib;
+    calib.setImageSize(frame.size());
     bool ok = calib.calibrate(state.points, tableCornersCm);
 
     if (!ok)

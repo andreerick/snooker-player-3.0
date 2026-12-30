@@ -675,6 +675,7 @@ int main(int argc, char** argv)
     }
 
     CameraCalibration calib;
+    calib.setImageSize(frame.size());
     bool ok = false;
     if (spec.tilted)
     {

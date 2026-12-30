@@ -151,6 +151,12 @@ add_executable(CameraRegistryTests
 target_include_directories(CameraRegistryTests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 add_test(NAME CameraRegistryTests COMMAND CameraRegistryTests)
 
+# Tests de l'assemblage des 3 cameras sur le plan de la table (images
+# fabriquees, aucune camera necessaire).
+add_executable(TableCaptureTests tests/TableCaptureTests.cpp)
+target_link_libraries(TableCaptureTests PRIVATE MesureVision)
+add_test(NAME TableCaptureTests COMMAND TableCaptureTests)
+
 # Tests de la logique Championnat/Tournoi (TournamentManager, Qt Core seul).
 add_executable(CompetitionTests
     tests/CompetitionTests.cpp

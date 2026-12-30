@@ -91,3 +91,18 @@ Reste a faire :
 - l'application de match ne charge pas encore `camera_N.yml` ;
 - macOS : sortir `settings.ini` et les autres donnees du paquet `.app` (chaque
   ecriture casse la signature).
+
+## Etat au 2026-12-30 : assemblage des 3 cameras
+
+- `TableCapture` redresse chaque image avec sa calibration (`camera_0..2.yml`)
+  et la place sur un plan de 357 x 178 cm (10 px/cm, baulk a droite, bord jaune
+  en haut). Zones : 0-130 cm camera 1, 130-227 camera 2, 227-357 camera 3.
+  Sans les 3 calibrations, ancien collage cote a cote, avec un avertissement.
+- L'application lit les `camera_N.yml` a cote de `settings.ini`.
+- Calibration a 2 marqueurs (camera 2) : effet miroir corrige.
+- Verifie par `TableCaptureTests` (images fabriquees) et avec des photos reelles
+  (cameras 1 et 2 calibrees approximativement pour l'essai). Pas essaye avec
+  3 cameras branchees.
+- A faire : calibrer les cameras 1 et 2 ; la detection des couleurs de
+  `BallDetector` n'est pas fiable sur les photos ELP (rouges non trouvees,
+  couleurs inventees), y compris sur les photos non assemblees.

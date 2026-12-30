@@ -1,4 +1,5 @@
 #pragma once
+#include "CameraCalibration.h"
 #include <opencv2/opencv.hpp>
 #include <vector>
 #include <string>
@@ -6,32 +7,39 @@
 // =====================================================================
 // TableCapture
 // ---------------------------------------------------------------------
-// Assemble les images des 3 cameras en UNE SEULE image complete de la
-// table. Volontairement simple pour l'instant :
-//   - Pas de conversion en cm, pas d'homographie complexe (ça, c'est
-//     reserve a un futur programme d'assistance/mesure, genre "cuesense").
-//   - Juste un assemblage cote a cote (les 3 zones se suivent de gauche
-//     a droite le long de la table), en rognant la zone de recouvrement
-//     entre cameras voisines pour eviter les doublons visuels.
+// Assemble les images des 3 cameras en UNE SEULE image de la table.
 //
-// Rappel du placement (voir notes du projet) :
-//   Table 357 x 178 cm, 3 cameras a 1.20m de hauteur, chacune couvrant
-//   environ un tiers de la longueur (~119-130cm), avec ~10-15cm de
-//   recouvrement entre zones voisines.
+// Quand les 3 calibrations (camera_0.yml .. camera_2.yml) sont chargees,
+// chaque image est redressee et replacee a sa position reelle sur un plan
+// de la table vu de dessus : longueur horizontale, baulk a droite, bord
+// jaune en haut, kPixelsPerCm pixels par centimetre. Les cameras n'ont
+// donc pas besoin d'etre parfaitement alignees.
+//
+// Chaque camera fournit sa zone : camera 1 = 0->130 cm depuis le baulk,
+// camera 2 = 130->227 cm, camera 3 = 227->357 cm (avec, si besoin, le
+// complement pris chez la voisine).
+//
+// Sans calibration complete, les images sont seulement collees cote a
+// cote (ancien comportement) : le resultat n'est alors pas exploitable
+// pour des mesures.
 // =====================================================================
 class TableCapture
 {
 public:
-    // overlapPixels : largeur (en pixels) de la zone de recouvrement a
-    // rogner entre deux cameras voisines. A ajuster une fois les vraies
-    // cameras branchees et les images reelles observees (10-15cm de
-    // recouvrement reel ne correspondent pas forcement au meme nombre
-    // de pixels sur chaque camera).
+    static constexpr double kPixelsPerCm = 10.0;
+
+    // overlapPixels : utilise uniquement sans calibration (collage).
     explicit TableCapture(int overlapPixels = 60);
 
-    // Assemble 3 images (dans l'ordre gauche -> droite le long de la
-    // table) en une seule image complete. Les 3 images doivent avoir
-    // la meme hauteur (redimensionnees si besoin).
+    // Lit camera_0.yml, camera_1.yml, camera_2.yml dans folderPath.
+    // Renvoie true seulement si les trois sont lus.
+    bool loadCalibrations(const std::string& folderPath);
+    bool isCalibrated() const;
+    // Numeros (1, 2, 3) des cameras sans calibration.
+    std::vector<int> uncalibratedCameras() const;
+
+    // Assemble les 3 images, dans l'ordre camera 1 (baulk), camera 2
+    // (centre), camera 3 (noire).
     cv::Mat buildFullTableImage(
         const cv::Mat& camera0,
         const cv::Mat& camera1,
@@ -50,6 +58,9 @@ public:
 
 private:
     int m_overlapPixels;
+    CameraCalibration m_calibrations[3];
+
+    cv::Mat projectOnTable(const cv::Mat* cameras) const;
 
     // Rogne la moitie du recouvrement de chaque cote d'une image du
     // milieu, pour ne garder que sa partie "unique".

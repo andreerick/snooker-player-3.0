@@ -47,6 +47,15 @@ public:
 
     bool isCalibrated() const;
 
+    // Homographie pixels -> cm (vide si non calibree).
+    cv::Mat homography() const;
+
+    // Taille de l'image sur laquelle la calibration a ete faite : permet
+    // de la reutiliser si la camera delivre ensuite une autre resolution.
+    // Les fichiers anciens, sans cette information, ont ete faits en 4K.
+    void setImageSize(const cv::Size& size);
+    cv::Size imageSize() const;
+
     // Sauvegarde / chargement de l'homographie dans un fichier,
     // pour ne pas avoir a recalibrer a chaque demarrage.
     bool saveToFile(const std::string& path) const;
@@ -55,6 +64,7 @@ public:
 private:
     cv::Mat m_homography;
     bool m_calibrated;
+    cv::Size m_imageSize{ 3840, 2160 };
 };
 
 // =====================================================================

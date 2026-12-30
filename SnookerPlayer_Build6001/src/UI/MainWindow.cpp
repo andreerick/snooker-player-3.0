@@ -4791,6 +4791,20 @@ void MainWindow::toggleVisionTracking()
         m_camera1.set(cv::CAP_PROP_FRAME_HEIGHT, 2160);
         m_camera2.set(cv::CAP_PROP_FRAME_WIDTH, 3840);
         m_camera2.set(cv::CAP_PROP_FRAME_HEIGHT, 2160);
+
+        // Les calibrations sont rangees a cote de settings.ini.
+        if (!m_tableCapture.loadCalibrations(QCoreApplication::applicationDirPath().toStdString()))
+        {
+            QStringList missing;
+            for (int number : m_tableCapture.uncalibratedCameras())
+            {
+                missing << QString::number(number);
+            }
+            showStyledMessage(this, QMessageBox::Warning, "Suivi camera",
+                "Camera(s) pas encore calibree(s) : " + missing.join(", ")
+                + ". L'image de la table ne sera pas correcte : calibrez les 3 cameras"
+                  " puis relancez le suivi.");
+        }
     }
     else
     {

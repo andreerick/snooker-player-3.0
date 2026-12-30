@@ -111,7 +111,9 @@ namespace
             return;
         }
         QStringList args{ QString::number(index), QString::number(index) };
-        QProcess::startDetached(exePath, args);
+        // Le fichier camera_N.yml est ecrit dans le dossier courant : celui
+        // de l'application, ou l'assemblage des 3 cameras vient le lire.
+        QProcess::startDetached(exePath, args, QCoreApplication::applicationDirPath());
     }
 }
 
