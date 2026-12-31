@@ -213,6 +213,8 @@ qt_add_executable(SnookerPlayer
     SnookerPlayer_Build6001/src/UI/CameraMireDialog.h
     SnookerPlayer_Build6001/src/UI/CameraSetup.cpp
     SnookerPlayer_Build6001/src/UI/CameraSetup.h
+    SnookerPlayer_Build6001/src/UI/LiveTableDialog.cpp
+    SnookerPlayer_Build6001/src/UI/LiveTableDialog.h
     SnookerPlayer_Build6001/src/UI/CameraEnumerator.h
     SnookerPlayer_Build6001/src/UI/UiUtils.cpp
     SnookerPlayer_Build6001/src/UI/UiUtils.h

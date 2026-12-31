@@ -2,6 +2,7 @@
 #include "CameraCalibration.h"
 #include "TableDimensions.h"
 #include <opencv2/opencv.hpp>
+#include <array>
 #include <vector>
 #include <string>
 
@@ -51,6 +52,14 @@ public:
         const cv::Mat& camera2
     ) const;
 
+    // Vue en direct : comme ci-dessus, mais avec les seules cameras
+    // disponibles (image non vide ET calibree) ; ce qu'aucune ne voit reste
+    // noir. Renvoie une image vide si aucune n'est disponible.
+    cv::Mat buildAvailableTableImage(const cv::Mat (&cameras)[3], double pixelsPerCm) const;
+
+    // Limites des 3 zones, en cm depuis le baulk : 0, 1|2, 2|3, longueur.
+    std::array<double, 4> zoneLimitsCm() const;
+
     // Sauvegarde l'image complete sur disque, avec un nom horodate. Si
     // shotNumber >= 0, le numero du coup est inclus dans le nom du
     // fichier (meme convention que BallMapRecorder::saveSnapshot), pour
@@ -66,7 +75,7 @@ private:
     CameraCalibration m_calibrations[3];
     TableDimensions m_table;
 
-    cv::Mat projectOnTable(const cv::Mat* cameras) const;
+    cv::Mat projectOnTable(const cv::Mat* cameras, double pixelsPerCm) const;
 
     // Rogne la moitie du recouvrement de chaque cote d'une image du
     // milieu, pour ne garder que sa partie "unique".

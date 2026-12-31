@@ -2,6 +2,7 @@
 #include "SpeechAnnouncer.h"
 #include "UiUtils.h"
 #include "CameraMireDialog.h"
+#include "LiveTableDialog.h"
 #include "CameraSetup.h"
 #include "TableDimensions.h"
 
@@ -308,6 +309,15 @@ SettingsDialog::SettingsDialog(QWidget* parent)
 
     // --- Camera ---
     QVBoxLayout* cameraCard = addSettingsCard(layout, content, "CAMERA");
+
+    QPushButton* liveTableButton = new QPushButton("Table en direct...", content);
+    liveTableButton->setStyleSheet(smallButtonStyle);
+    connect(liveTableButton, &QPushButton::clicked, this, [this]()
+        {
+            LiveTableDialog dialog(this);
+            dialog.exec();
+        });
+    cameraCard->addWidget(liveTableButton);
 
     // Chaque ligne = une PLACE au-dessus de la table (camera 1, 2, 3). La
     // camera branchee a cette place est retrouvee automatiquement (voir

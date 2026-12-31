@@ -142,6 +142,14 @@ int main()
         check(near == 1, ball.name + " detectee une fois (" + std::to_string(near) + ")");
     }
 
+    // Vue en direct avec une seule camera branchee.
+    const cv::Mat alone[3] = { images[0], cv::Mat(), cv::Mat() };
+    const cv::Mat partial = capture.buildAvailableTableImage(alone, kScale);
+    check(partial.size() == plan.size() && looksLike(partial, kBalls[0]), "camera 1 seule : sa bille a sa place");
+    check(partial.at<cv::Vec3b>(onPlan(kBalls[4].cm)) == cv::Vec3b(0, 0, 0), "camera 1 seule : zone noire vide");
+    const cv::Mat none[3];
+    check(capture.buildAvailableTableImage(none, kScale).empty(), "aucune camera : pas d'image");
+
     // Meme camera reglee sur une autre resolution : meme resultat.
     cv::Mat larger[3];
     for (int i = 0; i < 3; i++) cv::resize(images[i], larger[i], cv::Size(), 2.0, 2.0);

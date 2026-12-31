@@ -73,13 +73,23 @@ std::vector<int> TableCapture::uncalibratedCameras() const
     return missing;
 }
 
-cv::Mat TableCapture::projectOnTable(const cv::Mat* cameras) const
+std::array<double, 4> TableCapture::zoneLimitsCm() const
 {
-    const double s = kPixelsPerCm;
+    const double length = m_table.playingLengthCm();
+    return { 0.0, length / 2.0 - kCenterZoneHalfCm, length / 2.0 + kCenterZoneHalfCm, length };
+}
+
+cv::Mat TableCapture::buildAvailableTableImage(const cv::Mat (&cameras)[3], double pixelsPerCm) const
+{
+    return projectOnTable(cameras, pixelsPerCm);
+}
+
+cv::Mat TableCapture::projectOnTable(const cv::Mat* cameras, double pixelsPerCm) const
+{
+    const double s = pixelsPerCm;
     const double kTableLengthCm = m_table.playingLengthCm();
     const double kTableWidthCm = m_table.playingWidthCm();
-    const double kZoneLimitCm[4] = { 0.0, kTableLengthCm / 2.0 - kCenterZoneHalfCm,
-                                     kTableLengthCm / 2.0 + kCenterZoneHalfCm, kTableLengthCm };
+    const std::array<double, 4> kZoneLimitCm = zoneLimitsCm();
     const cv::Size size(cvRound(kTableLengthCm * s), cvRound(kTableWidthCm * s));
     // (x depuis le baulk, y depuis le bord jaune) en cm -> pixels du plan.
     const cv::Mat toPlan = (cv::Mat_<double>(3, 3) <<
@@ -89,8 +99,14 @@ cv::Mat TableCapture::projectOnTable(const cv::Mat* cameras) const
 
     cv::Mat warped[3];
     cv::Mat seen[3];
+    int type = -1;
     for (int i = 0; i < 3; i++)
     {
+        if (cameras[i].empty() || !m_calibrations[i].isCalibrated())
+        {
+            continue;
+        }
+        type = cameras[i].type();
         const cv::Size calibrated = m_calibrations[i].imageSize();
         const cv::Mat resolution = (cv::Mat_<double>(3, 3) <<
             static_cast<double>(calibrated.width) / cameras[i].cols, 0.0, 0.0,
@@ -102,19 +118,29 @@ cv::Mat TableCapture::projectOnTable(const cv::Mat* cameras) const
                             transform, size, cv::INTER_NEAREST);
     }
 
-    cv::Mat plan = cv::Mat::zeros(size, cameras[0].type());
+    if (type < 0)
+    {
+        return cv::Mat();
+    }
+    cv::Mat plan = cv::Mat::zeros(size, type);
     // D'abord tout ce que chaque camera voit (pour ne laisser aucun trou),
     // puis chacune reprend la main sur sa propre zone.
     for (int i = 0; i < 3; i++)
     {
-        warped[i].copyTo(plan, seen[i]);
+        if (!warped[i].empty())
+        {
+            warped[i].copyTo(plan, seen[i]);
+        }
     }
     for (int i = 0; i < 3; i++)
     {
         const int left = cvRound((kTableLengthCm - kZoneLimitCm[i + 1]) * s);
         const int right = cvRound((kTableLengthCm - kZoneLimitCm[i]) * s);
         const cv::Rect zone(left, 0, right - left, size.height);
-        warped[i](zone).copyTo(plan(zone), seen[i](zone));
+        if (!warped[i].empty())
+        {
+            warped[i](zone).copyTo(plan(zone), seen[i](zone));
+        }
     }
     return plan;
 }
@@ -134,7 +160,7 @@ cv::Mat TableCapture::buildFullTableImage(
     if (isCalibrated())
     {
         const cv::Mat cameras[3] = { camera0, camera1, camera2 };
-        return projectOnTable(cameras);
+        return projectOnTable(cameras, kPixelsPerCm);
     }
 
     // On s'assure que les 3 images ont la meme hauteur avant de les

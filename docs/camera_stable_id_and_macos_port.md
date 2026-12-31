@@ -164,3 +164,12 @@ encore cette recherche des jonctions.
 Pieges : fermer Snooker Player (et l'outil Calibrer) avant une photo 4K, sinon
 elle sort en 1920x1080 ; apres chaque reconstruction, macOS redemande
 l'autorisation camera (rouvrir la mire apres "Autoriser").
+
+## Table en direct (2026-12-31)
+
+Parametres > Camera > "Table en direct..." (`LiveTableDialog`) : affiche le plan
+assemble en direct, avec les seules cameras branchees et calibrees
+(`TableCapture::buildAvailableTableImage`), les limites des zones, la date de
+chaque calibrage et la cadence mesuree. Les cameras sont ouvertes a l'ouverture
+de la fenetre : la rouvrir apres un branchement. Essaye sur les photos des
+cameras 1 et 2 ; pas encore avec de vraies cameras en direct.
