@@ -3,6 +3,7 @@
 #include "UiUtils.h"
 #include "CameraMireDialog.h"
 #include "CameraSetup.h"
+#include "TableDimensions.h"
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -17,6 +18,7 @@
 #include <QCoreApplication>
 #include <QFile>
 #include <QScrollArea>
+#include <QSpinBox>
 #include <QProcess>
 #include <opencv2/videoio.hpp>
 
@@ -87,7 +89,7 @@ namespace
     // sur la camera `index` en flux live -- meme dossier que
     // SnookerPlayer.exe puisque c'est une cible soeur du meme projet
     // CMake, generee au meme endroit.
-    void launchCalibrationTool(QWidget* parent, int index)
+    void launchCalibrationTool(QWidget* parent, int position, int cameraIndex)
     {
 #ifdef Q_OS_WIN
         const QString toolName = "CalibrationTool.exe";
@@ -110,7 +112,9 @@ namespace
             box.exec();
             return;
         }
-        QStringList args{ QString::number(index), QString::number(index) };
+        // 1er argument : la place au-dessus de la table (nom du fichier
+        // camera_N.yml) ; 2e : l'index de la camera a ouvrir.
+        QStringList args{ QString::number(position), QString::number(cameraIndex) };
         // Le fichier camera_N.yml est ecrit dans le dossier courant : celui
         // de l'application, ou l'assemblage des 3 cameras vient le lire.
         QProcess::startDetached(exePath, args, QCoreApplication::applicationDirPath());
@@ -141,7 +145,7 @@ SettingsDialog::SettingsDialog(QWidget* parent)
 {
     setWindowTitle("Parametres");
     applyDarkTitleBar(this);
-    resize(480, 680);
+    resize(560, 720);
     setStyleSheet("background-color: " + kBg + "; color: " + kWhite + ";");
 
     QVBoxLayout* outer = new QVBoxLayout(this);
@@ -333,9 +337,9 @@ SettingsDialog::SettingsDialog(QWidget* parent)
         QPushButton* calibrateButton = new QPushButton("Calibrer...", row);
         calibrateButton->setStyleSheet(smallButtonStyle);
         calibrateButton->setEnabled(detected);
-        connect(calibrateButton, &QPushButton::clicked, this, [this, index]()
+        connect(calibrateButton, &QPushButton::clicked, this, [this, position, index]()
             {
-                launchCalibrationTool(this, index);
+                launchCalibrationTool(this, position, index);
             });
 
         QPushButton* mireButton = new QPushButton("Mire...", row);
@@ -371,6 +375,70 @@ SettingsDialog::SettingsDialog(QWidget* parent)
     cameraHint->setWordWrap(true);
     cameraHint->setStyleSheet("color: " + kGray + "; font-size: 10px; background: transparent;");
     cameraCard->addWidget(cameraHint);
+
+    // --- Dimensions de la table ---
+    // Propres a chaque billard, enregistrees dans table.yml a cote de
+    // settings.ini (voir TableDimensions).
+    QVBoxLayout* tableCard = addSettingsCard(layout, content, "DIMENSIONS DE LA TABLE");
+
+    const std::string dataFolder = QCoreApplication::applicationDirPath().toStdString();
+    const TableDimensions table = TableDimensions::load(dataFolder);
+
+    QLabel* playingLabel = new QLabel(content);
+    playingLabel->setStyleSheet("color: " + kWhite + "; font-size: 12px; background: transparent;");
+
+    auto addDimension = [&](const QString& text, int minimum, int maximum, int value) {
+        QWidget* row = new QWidget(content);
+        QHBoxLayout* rowLayout = new QHBoxLayout(row);
+        rowLayout->setContentsMargins(0, 0, 0, 0);
+        QLabel* label = new QLabel(text, row);
+        label->setStyleSheet("color: " + kWhite + "; font-size: 12px; background: transparent;");
+        QSpinBox* box = new QSpinBox(row);
+        box->setRange(minimum, maximum);
+        box->setValue(value);
+        box->setSuffix(" mm");
+        box->setKeyboardTracking(false); // pas d'enregistrement en cours de frappe
+        box->setStyleSheet(
+            "QSpinBox { background-color: " + kBg + "; color: " + kWhite + ";"
+            "border: 1px solid " + kBorder + "; border-radius: 4px; padding: 4px; }");
+        rowLayout->addWidget(label, 1);
+        rowLayout->addWidget(box);
+        tableCard->addWidget(row);
+        return box;
+    };
+    QSpinBox* lengthBox = addDimension("Longueur (jonction bande/bois)", 2500, 4000, table.junctionLengthMm);
+    QSpinBox* widthBox = addDimension("Largeur (jonction bande/bois)", 1200, 2100, table.junctionWidthMm);
+    QSpinBox* cushionBox = addDimension("Largeur d'une bande", 20, 80, table.cushionWidthMm);
+
+    auto showPlaying = [playingLabel](const TableDimensions& current) {
+        playingLabel->setText("Surface de jeu : "
+            + QString::number(qRound(current.playingLengthCm() * 10)) + " x "
+            + QString::number(qRound(current.playingWidthCm() * 10)) + " mm");
+    };
+    showPlaying(table);
+    auto saveDimensions = [this, dataFolder, lengthBox, widthBox, cushionBox, showPlaying]() {
+        TableDimensions current;
+        current.junctionLengthMm = lengthBox->value();
+        current.junctionWidthMm = widthBox->value();
+        current.cushionWidthMm = cushionBox->value();
+        if (!current.save(dataFolder))
+        {
+            showInfo(this, "Dimensions de la table", "Impossible d'enregistrer les dimensions.");
+        }
+        showPlaying(current);
+    };
+    for (QSpinBox* box : { lengthBox, widthBox, cushionBox })
+    {
+        connect(box, &QSpinBox::valueChanged, this, saveDimensions);
+    }
+    tableCard->addWidget(playingLabel);
+
+    QLabel* tableHint = new QLabel(
+        "Mesurez a la jonction entre la bande et le bois. Si vous changez ces "
+        "cotes, recalibrez les cameras.", content);
+    tableHint->setWordWrap(true);
+    tableHint->setStyleSheet("color: " + kGray + "; font-size: 10px; background: transparent;");
+    tableCard->addWidget(tableHint);
 
     // --- Logiciel ---
     QVBoxLayout* softwareCard = addSettingsCard(layout, content, "LOGICIEL");

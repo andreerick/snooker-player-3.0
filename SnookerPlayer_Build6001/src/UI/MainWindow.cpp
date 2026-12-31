@@ -4792,8 +4792,11 @@ void MainWindow::toggleVisionTracking()
         m_camera2.set(cv::CAP_PROP_FRAME_WIDTH, 3840);
         m_camera2.set(cv::CAP_PROP_FRAME_HEIGHT, 2160);
 
-        // Les calibrations sont rangees a cote de settings.ini.
-        if (!m_tableCapture.loadCalibrations(QCoreApplication::applicationDirPath().toStdString()))
+        // Les calibrations et les cotes de la table sont rangees a cote de
+        // settings.ini.
+        const std::string dataFolder = QCoreApplication::applicationDirPath().toStdString();
+        m_tableCapture.setTableDimensions(TableDimensions::load(dataFolder));
+        if (!m_tableCapture.loadCalibrations(dataFolder))
         {
             QStringList missing;
             for (int number : m_tableCapture.uncalibratedCameras())

@@ -159,6 +159,15 @@ int main()
     check(two.imageToTable({ 500.f, 800.f }).x > 178.f, "2 marqueurs : le bas de l'image est cote noire");
     check(two.imageToTable({ 300.f, 500.f }).y < 89.f, "2 marqueurs : la gauche est cote jaune");
 
+    // Cotes propres a chaque billard.
+    TableDimensions table = TableDimensions::load(folder.string());
+    check(table.playingLengthCm() == 357.0 && table.playingWidthCm() == 178.0, "sans table.yml : 357 x 178 cm");
+    table.junctionLengthMm = 3663;
+    check(table.save(folder.string()), "table.yml enregistre");
+    check(TableDimensions::load(folder.string()).junctionLengthMm == 3663, "table.yml relu");
+    capture.setTableDimensions(TableDimensions::load(folder.string()));
+    check(capture.buildFullTableImage(images[0], images[1], images[2]).cols == 3573, "plan a la longueur mesuree");
+
     std::filesystem::remove_all(folder);
     std::cout << g_checks - g_failures << "/" << g_checks << " verifications reussies" << std::endl;
     return g_failures == 0 ? 0 : 1;

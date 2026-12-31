@@ -1,5 +1,6 @@
 #pragma once
 #include "CameraCalibration.h"
+#include "TableDimensions.h"
 #include <opencv2/opencv.hpp>
 #include <vector>
 #include <string>
@@ -31,6 +32,10 @@ public:
     // overlapPixels : utilise uniquement sans calibration (collage).
     explicit TableCapture(int overlapPixels = 60);
 
+    // Cotes du billard (voir TableDimensions). Les calibrations doivent
+    // avoir ete faites avec les memes cotes.
+    void setTableDimensions(const TableDimensions& table);
+
     // Lit camera_0.yml, camera_1.yml, camera_2.yml dans folderPath.
     // Renvoie true seulement si les trois sont lus.
     bool loadCalibrations(const std::string& folderPath);
@@ -59,6 +64,7 @@ public:
 private:
     int m_overlapPixels;
     CameraCalibration m_calibrations[3];
+    TableDimensions m_table;
 
     cv::Mat projectOnTable(const cv::Mat* cameras) const;
 

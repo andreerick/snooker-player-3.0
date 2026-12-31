@@ -109,9 +109,11 @@ Reste a faire :
 
 ## Pose des marqueurs prevue (decidee le 2026-12-30, pas encore essayee)
 
-Toutes les cotes partent des jonctions bande/bois. Dans la largeur (1868 mm
-mesures), le bord du papier touche la jonction, bande blanche de 28 mm vers
-l'exterieur. Dans la longueur, distance au centre du marqueur :
+Les cotes dans la longueur partent des jonctions bande/bois. Dans la largeur,
+mesurer de centre a centre entre deux marqueurs face a face (--largeur) : le
+papier (environ 10 cm) est plus large que le bois (environ 9 cm). Tous les
+marqueurs dans le meme sens. Voir plan_pose_marqueurs.png. Distance au centre
+du marqueur :
 
 | Marqueurs | Depuis la jonction du bout | Distance |
 |---|---|---|
@@ -123,8 +125,42 @@ l'exterieur. Dans la longueur, distance au centre du marqueur :
 | 8, 10 | noire | 200 mm |
 
 `ArucoCalibrationTool --longueur` attend des cm depuis le bord de la bande :
-retirer 4,4 cm aux distances ci-dessus.
+retirer 4,8 cm aux distances ci-dessus.
 
-A mesurer : longueur de jonction a jonction ; distance du bord du papier au
-centre du carre noir. Cables USB de 10 m commandes (prendre des cables actifs) ;
+Cotes de cette table (2026-12-31) : longueur de jonction a jonction 3663 mm,
+largeur 1870 mm. Elles se reglent dans Parametres > Dimensions de la table
+(fichier `table.yml`, a cote de settings.ini). Largeur de bande mesuree :
+48 mm, soit une surface de jeu de 3567 x 1774 mm.
+
+A mesurer : distance entre centres en travers. Cables USB de 10 m commandes (prendre des cables actifs) ;
 les cameras sont reconnues par leur port USB, a verifier apres changement.
+
+## Etat au 2026-12-31 (fin de journee)
+
+Cameras calibrees avec le nouveau plan (fichiers locaux, `calibration/` n'est pas
+dans git ; copies a cote de settings.ini) :
+
+- **Camera 1** (prise 0x14330000, `camera_0.yml`) : ecart en travers 1985 mm.
+  Controle au ruban : 2 rouges 600 (calcule 587), blanche-jaune 1120 (calcule
+  1109), point marron a environ 810 mm de la jonction baulk (calcule 805).
+  Precision d'environ 1 cm.
+- **Camera 2** (prise 0x14230000, `camera_1.yml`) : marqueurs 2, 4, 5, 6, 9,
+  residus < 0,5 mm, ecart en travers 1991 mm. **A verifier** : centre de la
+  pastille du point bleu depuis la jonction cote jaune (calcule 950 mm, milieu
+  exact 935 mm). Pas encore de controle avec des billes.
+- **Camera 3** (prise 0x14400000, `camera_2.yml`) : **a refaire**, l'ancien
+  fichier date de l'ancienne pose des marqueurs.
+
+A faire ensuite : mesure du point bleu, camera 3, controle de l'assemblage des
+3 vues, reconnaissance des couleurs (BallDetector).
+
+Methode utilisee (scripts dans `calibration/outils/`, avec des cotes ecrites en
+dur) : hauteur 134 cm et inclinaison lues dans la mire ; homographie sur les
+centres des marqueurs, l'ecart en travers etant cale sur les jonctions
+bande/bois vues dans la photo (ou mesure au ruban) ; correction au plan des
+centres des billes. `CalibrationTool` et `ArucoCalibrationTool` ne font pas
+encore cette recherche des jonctions.
+
+Pieges : fermer Snooker Player (et l'outil Calibrer) avant une photo 4K, sinon
+elle sort en 1920x1080 ; apres chaque reconstruction, macOS redemande
+l'autorisation camera (rouvrir la mire apres "Autoriser").

@@ -1,4 +1,5 @@
 #include "CameraCalibration.h"
+#include "TableDimensions.h"
 #include <opencv2/opencv.hpp>
 #include <iostream>
 #include <vector>
@@ -130,7 +131,7 @@ int main(int argc, char** argv)
     // -----------------------------------------------------------------
     std::vector<cv::Point2f> tableCornersCm;
     float zoneLength = 130.0f; // longueur de la zone (a ajuster par camera)
-    float tableWidth = 178.0f;
+    float tableWidth = static_cast<float>(TableDimensions::load(".").playingWidthCm());
     float zoneStart = cameraIndex * 119.0f; // ~1/3 de la table, avec recouvrement
 
     tableCornersCm.push_back(cv::Point2f(zoneStart, 0.0f));

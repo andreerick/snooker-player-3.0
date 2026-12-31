@@ -1,4 +1,5 @@
 #include "CameraCalibration.h"
+#include "TableDimensions.h"
 #include <opencv2/opencv.hpp>
 #include <opencv2/objdetect.hpp>
 #include <iostream>
@@ -84,11 +85,12 @@ struct CameraMarkerSpec
 // (option --decalage). 0 = marqueurs face a face.
 float g_centerMarkerOffsetCm = 0.0f;
 
-const float TABLE_PLAY_WIDTH_CM = 178.0f;
-const float TABLE_PLAY_LENGTH_CM = 357.0f;
+// Surface de jeu, lue dans table.yml (dossier courant) au demarrage.
+float TABLE_PLAY_WIDTH_CM = 178.0f;
+float TABLE_PLAY_LENGTH_CM = 357.0f;
 const float BALL_CENTER_HEIGHT_CM = 2.625f; // bille de 52,5 mm
 
-float g_markerWidthCm = TABLE_PLAY_WIDTH_CM; // --largeur
+float g_markerWidthCm = -1.0f;              // --largeur (< 0 : largeur de jeu)
 float g_x1Cm = -1.0f;                        // --longueur
 float g_x2Cm = -1.0f;
 float g_cameraHeightCm = 0.0f;               // --hauteur (0 = pas de correction)
@@ -113,8 +115,11 @@ void printCenterOffsetInfo(int cameraIndex)
 CameraMarkerSpec getCameraMarkerSpec(int cameraIndex)
 {
     // Rebords HAUT et BAS des marqueurs, centres sur la largeur de la table.
-    const float yh = (TABLE_PLAY_WIDTH_CM - g_markerWidthCm) / 2.0f;
-    const float yb = yh + g_markerWidthCm;
+    const float markerWidth = g_markerWidthCm >= 0.f ? g_markerWidthCm : TABLE_PLAY_WIDTH_CM;
+    const float yh = (TABLE_PLAY_WIDTH_CM - markerWidth) / 2.0f;
+    const float yb = yh + markerWidth;
+    const float middle = TABLE_PLAY_LENGTH_CM / 2.0f;
+    const float halfCenterZone = 48.5f; // zone de la camera 2 : 97 cm
     auto pairs = [&](float defaultX1, float defaultX2) {
         const float x1 = g_x1Cm >= 0.f ? g_x1Cm : defaultX1;
         const float x2 = g_x2Cm >= 0.f ? g_x2Cm : defaultX2;
@@ -126,25 +131,25 @@ CameraMarkerSpec getCameraMarkerSpec(int cameraIndex)
     case 0: // Camera 1, jaune/verte/marron, inclinee ~4 deg, zone 0->130cm
         spec.tilted = true;
         spec.ids = { 1, 2, 4, 3 };
-        spec.tableCm = pairs(0.f, 130.f);
+        spec.tableCm = pairs(0.f, middle - halfCenterZone);
         break;
     case 1: // Camera 2, bleue/centre, verticale, zone 130->227cm (centree sur 178.5)
         spec.tilted = false;
         spec.ids = { 5, 6 };
         // Marqueur 5 (bord haut) : d cm vers le baulk ; marqueur 6 (bord bas) : d cm vers la noire.
-        spec.tableCm = { {178.5f - g_centerMarkerOffsetCm, yh}, {178.5f + g_centerMarkerOffsetCm, yb} };
+        spec.tableCm = { {middle - g_centerMarkerOffsetCm, yh}, {middle + g_centerMarkerOffsetCm, yb} };
         break;
     case 2: // Camera 3, rouges/rose/noire, inclinee ~4 deg, zone 227->357cm
         spec.tilted = true;
         spec.ids = { 7, 8, 10, 9 };
-        spec.tableCm = pairs(227.f, 357.f);
+        spec.tableCm = pairs(middle + halfCenterZone, TABLE_PLAY_LENGTH_CM);
         break;
     }
     return spec;
 }
 
 // Position reelle de la bille bleue (centre exact de la table, section 2 du manuel).
-const cv::Point2f BLUE_BALL_CM(178.5f, 89.0f);
+cv::Point2f BLUE_BALL_CM(178.5f, 89.0f);
 
 // Centre reel (cm) de la zone couverte par une camera = moyenne de ses points de reference.
 // Pour une camera bien inclinee/positionnee, c'est le point que son champ de vision doit
@@ -448,6 +453,12 @@ void runPositionCheck(int cameraIndex, const std::string& source)
 
 int main(int argc, char** argv)
 {
+    const TableDimensions table = TableDimensions::load(".");
+    TABLE_PLAY_WIDTH_CM = static_cast<float>(table.playingWidthCm());
+    TABLE_PLAY_LENGTH_CM = static_cast<float>(table.playingLengthCm());
+    BLUE_BALL_CM = { TABLE_PLAY_LENGTH_CM / 2.0f, TABLE_PLAY_WIDTH_CM / 2.0f };
+    std::cout << "Surface de jeu : " << TABLE_PLAY_LENGTH_CM << " x " << TABLE_PLAY_WIDTH_CM << " cm" << std::endl;
+
     // Option --decalage <cm> (n'importe ou dans la ligne de commande) : decalage d
     // des marqueurs 5 et 6 par rapport a la poche du milieu. Retiree des arguments
     // avant le traitement habituel.

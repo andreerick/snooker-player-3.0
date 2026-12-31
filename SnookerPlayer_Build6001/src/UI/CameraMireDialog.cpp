@@ -1,4 +1,5 @@
 #include "CameraMireDialog.h"
+#include "TableDimensions.h"
 #include "UiUtils.h"
 #include "CameraSetup.h"
 
@@ -41,7 +42,10 @@ namespace
     const QString kGray = "#7a7f87";
     const QString kWhite = "#f5f5f5";
 
-    const double kTableWidthCm = 178.0;
+    double tableWidthCm()
+    {
+        return TableDimensions::load(QCoreApplication::applicationDirPath().toStdString()).playingWidthCm();
+    }
 
     QString settingsFilePath()
     {
@@ -330,7 +334,8 @@ void CameraMireDialog::drawMire(cv::Mat& frame) const
         const double angle = m_angleSpin->value() * CV_PI / 180.0;
         const double ca = std::cos(angle);
         const double sa = std::sin(angle);
-        const double cornersX[4] = { -kTableWidthCm / 2.0, kTableWidthCm / 2.0, kTableWidthCm / 2.0, -kTableWidthCm / 2.0 };
+        const double width = tableWidthCm();
+        const double cornersX[4] = { -width / 2.0, width / 2.0, width / 2.0, -width / 2.0 };
         const double cornersY[4] = { zoneL / 2.0, zoneL / 2.0, -zoneL / 2.0, -zoneL / 2.0 }; // haut puis bas de l'image
         std::vector<cv::Point> poly;
         bool fits = true;
@@ -361,7 +366,7 @@ void CameraMireDialog::drawMire(cv::Mat& frame) const
         cv::putText(frame, "largeur de la table (178 cm)", cv::Point(std::max(poly[0].x, 10), std::max(poly[0].y - 8, 20)),
                     cv::FONT_HERSHEY_SIMPLEX, 0.6, color, 2);
         frameText = QString("Cadre : %1 x %2 cm (1 cm = %3 px)%4")
-                        .arg(kTableWidthCm, 0, 'f', 0)
+                        .arg(width, 0, 'f', 0)
                         .arg(zoneL, 0, 'f', 0)
                         .arg(pxPerCm, 0, 'f', 1)
                         .arg(fits ? "" : " - trop grand pour l'image : monter la camera");

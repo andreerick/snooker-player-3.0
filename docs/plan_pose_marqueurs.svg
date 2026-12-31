@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1598" height="1333" viewBox="0 0 1598 1333" font-family="Helvetica, Arial">
+<rect width="1598" height="1333" fill="white"/>
+<text x="799.0" y="40" font-size="24" text-anchor="middle" font-weight="bold" fill="#111">Pose des marqueurs : toutes les cotes partent de la jonction bande / bois</text>
+<text x="799.0" y="68" font-size="17" text-anchor="middle" font-weight="normal" fill="#111">Longueur 3663 mm   -   largeur 1870 mm   -   bande 48 mm        (distance mesurée jusqu’au CENTRE du marqueur)</text>
+<rect x="88.0" y="278.0" width="1422.68" height="777.1999999999999" rx="18" fill="#8a5a32" stroke="#333" stroke-width="1.5"/>
+<rect x="140.0" y="330.0" width="1318.68" height="673.1999999999999" rx="0" fill="#2f7d3a" stroke="#111" stroke-width="2"/>
+<rect x="157.28" y="347.28" width="1284.12" height="638.64" rx="0" fill="#3f9a4c" stroke="#cfe8cf" stroke-width="1"/>
+<circle cx="140.0" cy="330.0" r="19" fill="#111"/>
+<circle cx="140.0" cy="1003.1999999999999" r="19" fill="#111"/>
+<circle cx="799.34" cy="330.0" r="19" fill="#111"/>
+<circle cx="799.34" cy="1003.1999999999999" r="19" fill="#111"/>
+<circle cx="1458.68" cy="330.0" r="19" fill="#111"/>
+<circle cx="1458.68" cy="1003.1999999999999" r="19" fill="#111"/>
+<text x="230.0" y="666.5999999999999" font-size="24" text-anchor="middle" font-weight="bold" fill="white">NOIRE</text>
+<text x="1368.68" y="666.5999999999999" font-size="24" text-anchor="middle" font-weight="bold" fill="white">BAULK</text>
+<text x="799.34" y="377.28" font-size="17" text-anchor="middle" font-weight="normal" fill="white">côté JAUNE</text>
+<text x="799.34" y="967.92" font-size="17" text-anchor="middle" font-weight="normal" fill="white">côté VERT</text>
+<text x="799.34" y="672.5999999999999" font-size="16" text-anchor="middle" font-weight="normal" fill="white">le trait noir = jonction bande / bois (départ des cotes)</text>
+<rect x="195.0" y="296.0" width="34" height="34" rx="0" fill="white" stroke="#111" stroke-width="2"/>
+<text x="212.0" y="320.0" font-size="19" text-anchor="middle" font-weight="bold" fill="#111">8</text>
+<rect x="547.8" y="296.0" width="34" height="34" rx="0" fill="white" stroke="#111" stroke-width="2"/>
+<text x="564.8" y="320.0" font-size="19" text-anchor="middle" font-weight="bold" fill="#111">7</text>
+<rect x="836.88" y="296.0" width="34" height="34" rx="0" fill="white" stroke="#111" stroke-width="2"/>
+<text x="853.88" y="320.0" font-size="19" text-anchor="middle" font-weight="bold" fill="#111">5</text>
+<rect x="1016.8800000000001" y="296.0" width="34" height="34" rx="0" fill="white" stroke="#111" stroke-width="2"/>
+<text x="1033.88" y="320.0" font-size="19" text-anchor="middle" font-weight="bold" fill="#111">2</text>
+<rect x="1369.68" y="296.0" width="34" height="34" rx="0" fill="white" stroke="#111" stroke-width="2"/>
+<text x="1386.68" y="320.0" font-size="19" text-anchor="middle" font-weight="bold" fill="#111">1</text>
+<rect x="195.0" y="1003.1999999999999" width="34" height="34" rx="0" fill="white" stroke="#111" stroke-width="2"/>
+<text x="212.0" y="1027.1999999999998" font-size="19" text-anchor="middle" font-weight="bold" fill="#111">10</text>
+<rect x="547.8" y="1003.1999999999999" width="34" height="34" rx="0" fill="white" stroke="#111" stroke-width="2"/>
+<text x="564.8" y="1027.1999999999998" font-size="19" text-anchor="middle" font-weight="bold" fill="#111">9</text>
+<rect x="727.8" y="1003.1999999999999" width="34" height="34" rx="0" fill="white" stroke="#111" stroke-width="2"/>
+<text x="744.8" y="1027.1999999999998" font-size="19" text-anchor="middle" font-weight="bold" fill="#111">6</text>
+<rect x="1016.8800000000001" y="1003.1999999999999" width="34" height="34" rx="0" fill="white" stroke="#111" stroke-width="2"/>
+<text x="1033.88" y="1027.1999999999998" font-size="19" text-anchor="middle" font-weight="bold" fill="#111">4</text>
+<rect x="1369.68" y="1003.1999999999999" width="34" height="34" rx="0" fill="white" stroke="#111" stroke-width="2"/>
+<text x="1386.68" y="1027.1999999999998" font-size="19" text-anchor="middle" font-weight="bold" fill="#111">3</text>
+<line x1="140.0" y1="296.0" x2="140.0" y2="232" stroke="#999" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="212.0" y1="296.0" x2="212.0" y2="232" stroke="#999" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="140.0" y1="240" x2="212.0" y2="240" stroke="#b00020" stroke-width="1.8"/>
+<path d="M140.0,240 l10,-4.5 v9 z" fill="#b00020"/>
+<path d="M212.0,240 l-10,-4.5 v9 z" fill="#b00020"/>
+<text x="176.0" y="233" font-size="17" text-anchor="middle" font-weight="bold" fill="#b00020">200</text>
+<line x1="140.0" y1="296.0" x2="140.0" y2="187" stroke="#999" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="564.8" y1="296.0" x2="564.8" y2="187" stroke="#999" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="140.0" y1="195" x2="564.8" y2="195" stroke="#b00020" stroke-width="1.8"/>
+<path d="M140.0,195 l10,-4.5 v9 z" fill="#b00020"/>
+<path d="M564.8,195 l-10,-4.5 v9 z" fill="#b00020"/>
+<text x="352.4" y="188" font-size="17" text-anchor="middle" font-weight="bold" fill="#b00020">1180</text>
+<line x1="1458.68" y1="296.0" x2="1458.68" y2="232" stroke="#999" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="1386.68" y1="296.0" x2="1386.68" y2="232" stroke="#999" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="1386.68" y1="240" x2="1458.68" y2="240" stroke="#b00020" stroke-width="1.8"/>
+<path d="M1386.68,240 l10,-4.5 v9 z" fill="#b00020"/>
+<path d="M1458.68,240 l-10,-4.5 v9 z" fill="#b00020"/>
+<text x="1422.68" y="233" font-size="17" text-anchor="middle" font-weight="bold" fill="#b00020">200</text>
+<line x1="1458.68" y1="296.0" x2="1458.68" y2="187" stroke="#999" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="1033.88" y1="296.0" x2="1033.88" y2="187" stroke="#999" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="1033.88" y1="195" x2="1458.68" y2="195" stroke="#b00020" stroke-width="1.8"/>
+<path d="M1033.88,195 l10,-4.5 v9 z" fill="#b00020"/>
+<path d="M1458.68,195 l-10,-4.5 v9 z" fill="#b00020"/>
+<text x="1246.2800000000002" y="188" font-size="17" text-anchor="middle" font-weight="bold" fill="#b00020">1180</text>
+<line x1="1458.68" y1="296.0" x2="1458.68" y2="142" stroke="#999" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="853.88" y1="296.0" x2="853.88" y2="142" stroke="#999" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="853.88" y1="150" x2="1458.68" y2="150" stroke="#b00020" stroke-width="1.8"/>
+<path d="M853.88,150 l10,-4.5 v9 z" fill="#b00020"/>
+<path d="M1458.68,150 l-10,-4.5 v9 z" fill="#b00020"/>
+<text x="1156.28" y="143" font-size="17" text-anchor="middle" font-weight="bold" fill="#b00020">1680</text>
+<line x1="140.0" y1="1037.1999999999998" x2="140.0" y2="1111.1999999999998" stroke="#999" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="212.0" y1="1037.1999999999998" x2="212.0" y2="1111.1999999999998" stroke="#999" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="140.0" y1="1103.1999999999998" x2="212.0" y2="1103.1999999999998" stroke="#b00020" stroke-width="1.8"/>
+<path d="M140.0,1103.1999999999998 l10,-4.5 v9 z" fill="#b00020"/>
+<path d="M212.0,1103.1999999999998 l-10,-4.5 v9 z" fill="#b00020"/>
+<text x="176.0" y="1096.1999999999998" font-size="17" text-anchor="middle" font-weight="bold" fill="#b00020">200</text>
+<line x1="140.0" y1="1037.1999999999998" x2="140.0" y2="1156.1999999999998" stroke="#999" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="564.8" y1="1037.1999999999998" x2="564.8" y2="1156.1999999999998" stroke="#999" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="140.0" y1="1148.1999999999998" x2="564.8" y2="1148.1999999999998" stroke="#b00020" stroke-width="1.8"/>
+<path d="M140.0,1148.1999999999998 l10,-4.5 v9 z" fill="#b00020"/>
+<path d="M564.8,1148.1999999999998 l-10,-4.5 v9 z" fill="#b00020"/>
+<text x="352.4" y="1141.1999999999998" font-size="17" text-anchor="middle" font-weight="bold" fill="#b00020">1180</text>
+<line x1="140.0" y1="1037.1999999999998" x2="140.0" y2="1201.1999999999998" stroke="#999" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="744.8" y1="1037.1999999999998" x2="744.8" y2="1201.1999999999998" stroke="#999" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="140.0" y1="1193.1999999999998" x2="744.8" y2="1193.1999999999998" stroke="#b00020" stroke-width="1.8"/>
+<path d="M140.0,1193.1999999999998 l10,-4.5 v9 z" fill="#b00020"/>
+<path d="M744.8,1193.1999999999998 l-10,-4.5 v9 z" fill="#b00020"/>
+<text x="442.4" y="1186.1999999999998" font-size="17" text-anchor="middle" font-weight="bold" fill="#b00020">1680</text>
+<line x1="1458.68" y1="1037.1999999999998" x2="1458.68" y2="1111.1999999999998" stroke="#999" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="1386.68" y1="1037.1999999999998" x2="1386.68" y2="1111.1999999999998" stroke="#999" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="1386.68" y1="1103.1999999999998" x2="1458.68" y2="1103.1999999999998" stroke="#b00020" stroke-width="1.8"/>
+<path d="M1386.68,1103.1999999999998 l10,-4.5 v9 z" fill="#b00020"/>
+<path d="M1458.68,1103.1999999999998 l-10,-4.5 v9 z" fill="#b00020"/>
+<text x="1422.68" y="1096.1999999999998" font-size="17" text-anchor="middle" font-weight="bold" fill="#b00020">200</text>
+<line x1="1458.68" y1="1037.1999999999998" x2="1458.68" y2="1156.1999999999998" stroke="#999" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="1033.88" y1="1037.1999999999998" x2="1033.88" y2="1156.1999999999998" stroke="#999" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="1033.88" y1="1148.1999999999998" x2="1458.68" y2="1148.1999999999998" stroke="#b00020" stroke-width="1.8"/>
+<path d="M1033.88,1148.1999999999998 l10,-4.5 v9 z" fill="#b00020"/>
+<path d="M1458.68,1148.1999999999998 l-10,-4.5 v9 z" fill="#b00020"/>
+<text x="1246.2800000000002" y="1141.1999999999998" font-size="17" text-anchor="middle" font-weight="bold" fill="#b00020">1180</text>
+<text x="100" y="1263" font-size="17" text-anchor="start" font-weight="bold" fill="#111">Caméra 3 : marqueurs 7, 8, 9, 10      Caméra 2 : marqueurs 5, 6      Caméra 1 : marqueurs 1, 2, 3, 4</text>
+<text x="100" y="1291" font-size="16" text-anchor="start" font-weight="normal" fill="#111">Marqueurs bien à plat, tous posés dans le même sens, sans plier la bande blanche.</text>
+<text x="100" y="1315" font-size="16" text-anchor="start" font-weight="normal" fill="#111">À mesurer : en travers de la table, du centre d’un carré noir au centre de celui d’en face : ……… mm</text>
+</svg>

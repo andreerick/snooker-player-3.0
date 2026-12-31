@@ -7,9 +7,8 @@
 
 namespace
 {
-    constexpr double kTableLengthCm = 357.0;
-    constexpr double kTableWidthCm = 178.0;
-    constexpr double kZoneLimitCm[4] = { 0.0, 130.0, 227.0, kTableLengthCm };
+    // La camera 2 couvre 97 cm centres sur la table (130->227 pour 357 cm).
+    constexpr double kCenterZoneHalfCm = 48.5;
 }
 
 TableCapture::TableCapture(int overlapPixels)
@@ -32,6 +31,11 @@ cv::Mat TableCapture::trimOverlap(const cv::Mat& image, bool trimLeft, bool trim
 
     cv::Rect roi(left, 0, newWidth, image.rows);
     return image(roi).clone();
+}
+
+void TableCapture::setTableDimensions(const TableDimensions& table)
+{
+    m_table = table;
 }
 
 bool TableCapture::loadCalibrations(const std::string& folderPath)
@@ -72,6 +76,10 @@ std::vector<int> TableCapture::uncalibratedCameras() const
 cv::Mat TableCapture::projectOnTable(const cv::Mat* cameras) const
 {
     const double s = kPixelsPerCm;
+    const double kTableLengthCm = m_table.playingLengthCm();
+    const double kTableWidthCm = m_table.playingWidthCm();
+    const double kZoneLimitCm[4] = { 0.0, kTableLengthCm / 2.0 - kCenterZoneHalfCm,
+                                     kTableLengthCm / 2.0 + kCenterZoneHalfCm, kTableLengthCm };
     const cv::Size size(cvRound(kTableLengthCm * s), cvRound(kTableWidthCm * s));
     // (x depuis le baulk, y depuis le bord jaune) en cm -> pixels du plan.
     const cv::Mat toPlan = (cv::Mat_<double>(3, 3) <<
