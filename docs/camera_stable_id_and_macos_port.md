@@ -173,3 +173,9 @@ assemble en direct, avec les seules cameras branchees et calibrees
 chaque calibrage et la cadence mesuree. Les cameras sont ouvertes a l'ouverture
 de la fenetre : la rouvrir apres un branchement. Essaye sur les photos des
 cameras 1 et 2 ; pas encore avec de vraies cameras en direct.
+
+Ajouts du 2027-01-01 : case "Voir les videos des cameras" (images cote a cote,
+sans assemblage) et bordure de 15 cm autour de la surface de jeu dans la vue
+assemblee, pour voir les poches (`buildAvailableTableImage(..., marginCm)`).
+Cameras 1 et 2 essayees en direct : environ 5 images/s. Bordure pas encore
+verifiee a l'ecran.

@@ -31,6 +31,9 @@ public:
 private:
     void tick();
     void drawZones(cv::Mat& plan) const;
+    // Images des cameras telles quelles, cote a cote (sans assemblage).
+    cv::Mat sideBySide(const cv::Mat (&frames)[3]) const;
+    void showImage(const cv::Mat& image);
 
     TableCapture m_tableCapture;
     cv::VideoCapture m_captures[3];
@@ -42,6 +45,8 @@ private:
     QLabel* m_video = nullptr;
     QLabel* m_status = nullptr;
     QCheckBox* m_zonesBox = nullptr;
+    QCheckBox* m_rawBox = nullptr;
+    bool m_calibrated[3] = { false, false, false };
     QElapsedTimer m_clock;
     double m_rate = 0.0;     // images assemblees par seconde
 };

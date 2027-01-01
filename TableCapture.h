@@ -55,7 +55,9 @@ public:
     // Vue en direct : comme ci-dessus, mais avec les seules cameras
     // disponibles (image non vide ET calibree) ; ce qu'aucune ne voit reste
     // noir. Renvoie une image vide si aucune n'est disponible.
-    cv::Mat buildAvailableTableImage(const cv::Mat (&cameras)[3], double pixelsPerCm) const;
+    // marginCm : bordure ajoutee tout autour de la surface de jeu, pour
+    // voir les poches, les bandes et le bois.
+    cv::Mat buildAvailableTableImage(const cv::Mat (&cameras)[3], double pixelsPerCm, double marginCm = 0.0) const;
 
     // Limites des 3 zones, en cm depuis le baulk : 0, 1|2, 2|3, longueur.
     std::array<double, 4> zoneLimitsCm() const;
@@ -75,7 +77,7 @@ private:
     CameraCalibration m_calibrations[3];
     TableDimensions m_table;
 
-    cv::Mat projectOnTable(const cv::Mat* cameras, double pixelsPerCm) const;
+    cv::Mat projectOnTable(const cv::Mat* cameras, double pixelsPerCm, double marginCm) const;
 
     // Rogne la moitie du recouvrement de chaque cote d'une image du
     // milieu, pour ne garder que sa partie "unique".

@@ -79,22 +79,23 @@ std::array<double, 4> TableCapture::zoneLimitsCm() const
     return { 0.0, length / 2.0 - kCenterZoneHalfCm, length / 2.0 + kCenterZoneHalfCm, length };
 }
 
-cv::Mat TableCapture::buildAvailableTableImage(const cv::Mat (&cameras)[3], double pixelsPerCm) const
+cv::Mat TableCapture::buildAvailableTableImage(const cv::Mat (&cameras)[3], double pixelsPerCm,
+                                               double marginCm) const
 {
-    return projectOnTable(cameras, pixelsPerCm);
+    return projectOnTable(cameras, pixelsPerCm, marginCm);
 }
 
-cv::Mat TableCapture::projectOnTable(const cv::Mat* cameras, double pixelsPerCm) const
+cv::Mat TableCapture::projectOnTable(const cv::Mat* cameras, double pixelsPerCm, double marginCm) const
 {
     const double s = pixelsPerCm;
     const double kTableLengthCm = m_table.playingLengthCm();
     const double kTableWidthCm = m_table.playingWidthCm();
     const std::array<double, 4> kZoneLimitCm = zoneLimitsCm();
-    const cv::Size size(cvRound(kTableLengthCm * s), cvRound(kTableWidthCm * s));
+    const cv::Size size(cvRound((kTableLengthCm + 2 * marginCm) * s), cvRound((kTableWidthCm + 2 * marginCm) * s));
     // (x depuis le baulk, y depuis le bord jaune) en cm -> pixels du plan.
     const cv::Mat toPlan = (cv::Mat_<double>(3, 3) <<
-        -s, 0.0, kTableLengthCm * s,
-        0.0, s, 0.0,
+        -s, 0.0, (kTableLengthCm + marginCm) * s,
+        0.0, s, marginCm * s,
         0.0, 0.0, 1.0);
 
     cv::Mat warped[3];
@@ -134,8 +135,9 @@ cv::Mat TableCapture::projectOnTable(const cv::Mat* cameras, double pixelsPerCm)
     }
     for (int i = 0; i < 3; i++)
     {
-        const int left = cvRound((kTableLengthCm - kZoneLimitCm[i + 1]) * s);
-        const int right = cvRound((kTableLengthCm - kZoneLimitCm[i]) * s);
+        // Les zones des 2 bouts prennent aussi la bordure.
+        const int left = i == 2 ? 0 : cvRound((kTableLengthCm - kZoneLimitCm[i + 1] + marginCm) * s);
+        const int right = i == 0 ? size.width : cvRound((kTableLengthCm - kZoneLimitCm[i] + marginCm) * s);
         const cv::Rect zone(left, 0, right - left, size.height);
         if (!warped[i].empty())
         {
@@ -160,7 +162,7 @@ cv::Mat TableCapture::buildFullTableImage(
     if (isCalibrated())
     {
         const cv::Mat cameras[3] = { camera0, camera1, camera2 };
-        return projectOnTable(cameras, kPixelsPerCm);
+        return projectOnTable(cameras, kPixelsPerCm, 0.0);
     }
 
     // On s'assure que les 3 images ont la meme hauteur avant de les

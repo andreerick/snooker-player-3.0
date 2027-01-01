@@ -23,6 +23,8 @@ namespace
 {
     // 5 pixels par cm : assez fin a l'ecran, et plus rapide qu'a 10.
     constexpr double kViewPixelsPerCm = 5.0;
+    // Bordure autour de la surface de jeu : bande + bois, pour voir les poches.
+    constexpr double kViewMarginCm = 15.0;
 }
 
 LiveTableDialog::LiveTableDialog(QWidget* parent)
@@ -46,6 +48,8 @@ LiveTableDialog::LiveTableDialog(QWidget* parent)
     root->addWidget(m_status);
 
     QHBoxLayout* bottom = new QHBoxLayout();
+    m_rawBox = new QCheckBox("Voir les videos des cameras (sans assemblage)", this);
+    bottom->addWidget(m_rawBox);
     m_zonesBox = new QCheckBox("Montrer les limites des zones", this);
     m_zonesBox->setChecked(true);
     bottom->addWidget(m_zonesBox);
@@ -67,6 +71,7 @@ LiveTableDialog::LiveTableDialog(QWidget* parent)
     for (int i = 0; i < 3; ++i)
     {
         const bool calibrated = std::find(missing.begin(), missing.end(), i + 1) == missing.end();
+        m_calibrated[i] = calibrated;
         if (calibrated)
         {
             const QFileInfo file(dataFolder + QString("/camera_%1.yml").arg(i));
@@ -76,10 +81,6 @@ LiveTableDialog::LiveTableDialog(QWidget* parent)
         if (!placements[i].present)
         {
             m_states[i] = "non branchee";
-        }
-        else if (!calibrated)
-        {
-            m_states[i] = "pas de calibrage";
         }
         else if (!m_captures[i].open(placements[i].openCvIndex))
         {
@@ -122,8 +123,9 @@ void LiveTableDialog::tick()
             else
             {
                 frames[i] = frame;
-                m_live[i] = true;
-                state = "en direct, calibrage du " + m_dates[i];
+                m_live[i] = m_calibrated[i];
+                state = m_calibrated[i] ? "en direct, calibrage du " + m_dates[i]
+                                        : QString("en direct, pas de calibrage (absente de l'assemblage)");
             }
         }
         lines << CameraSetup::title(i) + " : " + state;
@@ -142,25 +144,59 @@ void LiveTableDialog::tick()
         m_clock.start();
     }
 
-    cv::Mat plan = m_tableCapture.buildAvailableTableImage(frames, kViewPixelsPerCm);
-    if (plan.empty())
-    {
-        m_video->setText("Aucune camera disponible.");
-        m_status->setText(lines.join("\n"));
-        return;
-    }
-    if (m_zonesBox->isChecked())
-    {
-        drawZones(plan);
-    }
-
     lines << QString("%1 images par seconde").arg(m_rate, 0, 'f', 1);
     m_status->setText(lines.join("\n"));
 
+    const bool raw = m_rawBox->isChecked();
+    m_zonesBox->setEnabled(!raw);
+    cv::Mat view = raw ? sideBySide(frames)
+                       : m_tableCapture.buildAvailableTableImage(frames, kViewPixelsPerCm, kViewMarginCm);
+    if (view.empty())
+    {
+        m_video->setText("Aucune camera disponible.");
+        return;
+    }
+    if (!raw && m_zonesBox->isChecked())
+    {
+        drawZones(view);
+    }
+    showImage(view);
+}
+
+cv::Mat LiveTableDialog::sideBySide(const cv::Mat (&frames)[3]) const
+{
+    std::vector<cv::Mat> images;
+    for (int i = 0; i < 3; ++i)
+    {
+        if (frames[i].empty())
+        {
+            continue;
+        }
+        cv::Mat small;
+        cv::resize(frames[i], small, cv::Size(960, 540), 0, 0, cv::INTER_AREA);
+        cv::putText(small, "Camera " + std::to_string(i + 1), { 16, 40 }, cv::FONT_HERSHEY_SIMPLEX, 1.1,
+                    cv::Scalar(255, 255, 255), 3, cv::LINE_AA);
+        // Trait noir pour separer deux images voisines.
+        if (!images.empty())
+        {
+            images.push_back(cv::Mat::zeros(540, 8, small.type()));
+        }
+        images.push_back(small);
+    }
+    cv::Mat result;
+    if (!images.empty())
+    {
+        cv::hconcat(images, result);
+    }
+    return result;
+}
+
+void LiveTableDialog::showImage(const cv::Mat& image)
+{
     cv::Mat rgb;
-    cv::cvtColor(plan, rgb, cv::COLOR_BGR2RGB);
-    const QImage image(rgb.data, rgb.cols, rgb.rows, static_cast<int>(rgb.step), QImage::Format_RGB888);
-    m_video->setPixmap(QPixmap::fromImage(image).scaled(
+    cv::cvtColor(image, rgb, cv::COLOR_BGR2RGB);
+    const QImage picture(rgb.data, rgb.cols, rgb.rows, static_cast<int>(rgb.step), QImage::Format_RGB888);
+    m_video->setPixmap(QPixmap::fromImage(picture).scaled(
         m_video->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
 }
 
@@ -169,7 +205,7 @@ void LiveTableDialog::drawZones(cv::Mat& plan) const
     const std::array<double, 4> limits = m_tableCapture.zoneLimitsCm();
     const double length = limits[3];
     // Baulk a droite : une distance depuis le baulk se compte depuis la droite.
-    auto column = [&](double cm) { return cvRound((length - cm) * kViewPixelsPerCm); };
+    auto column = [&](double cm) { return cvRound((length - cm + kViewMarginCm) * kViewPixelsPerCm); };
 
     for (int i = 1; i <= 2; ++i)
     {
@@ -179,7 +215,7 @@ void LiveTableDialog::drawZones(cv::Mat& plan) const
     for (int i = 0; i < 3; ++i)
     {
         const std::string label = "Camera " + std::to_string(i + 1) + (m_live[i] ? "" : " : pas d'image");
-        const int left = column(limits[i + 1]);
+        const int left = i == 2 ? 0 : column(limits[i + 1]);
         cv::putText(plan, label, { left + 12, 28 }, cv::FONT_HERSHEY_SIMPLEX, 0.7,
                     cv::Scalar(255, 255, 255), 2, cv::LINE_AA);
     }

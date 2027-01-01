@@ -147,6 +147,10 @@ int main()
     const cv::Mat partial = capture.buildAvailableTableImage(alone, kScale);
     check(partial.size() == plan.size() && looksLike(partial, kBalls[0]), "camera 1 seule : sa bille a sa place");
     check(partial.at<cv::Vec3b>(onPlan(kBalls[4].cm)) == cv::Vec3b(0, 0, 0), "camera 1 seule : zone noire vide");
+    const cv::Mat wide = capture.buildAvailableTableImage(alone, kScale, 15.0);
+    const cv::Point margin(cvRound(15.0 * kScale), cvRound(15.0 * kScale));
+    check(wide.cols == plan.cols + 2 * margin.x && wide.rows == plan.rows + 2 * margin.y, "bordure ajoutee");
+    check(looksLike(wide(cv::Rect(margin, plan.size())), kBalls[0]), "bordure : la bille ne bouge pas");
     const cv::Mat none[3];
     check(capture.buildAvailableTableImage(none, kScale).empty(), "aucune camera : pas d'image");
 
