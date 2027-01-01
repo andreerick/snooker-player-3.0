@@ -85,8 +85,10 @@ namespace TuningExercises
         std::vector<Found> extras;  // billes vues que l'on n'attendait pas
     };
 
-    // Associe chaque bille demandee a la bille vue la plus proche (a moins de
-    // toleranceCm), en preferant la bonne couleur.
+    // Associe chaque bille demandee a la bille vue la plus proche, en preferant
+    // la bonne couleur. Une bille sur son point est cherchee de pres, les
+    // autres plus loin : elles sont posees a peu pres comme sur le dessin, et
+    // c'est la mesure au metre entre deux billes qui juge le logiciel.
     Evaluation evaluate(const std::vector<Target>& targets, const std::vector<Found>& found,
-                        double toleranceCm = 10.0);
+                        double spotToleranceCm = 10.0, double looseToleranceCm = 35.0);
 }

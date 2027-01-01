@@ -284,6 +284,35 @@ int main()
         }
         check(inside, "exercices : billes sur la table et distances valides");
 
+        // Chaque exercice avec des billes a placer demande une mesure au metre,
+        // entre deux billes que l'on ne peut pas confondre.
+        bool measured = true, clear = true;
+        for (const Step& step : steps(table))
+        {
+            if (step.kind != Kind::Positions && step.kind != Kind::Count) continue;
+            measured = measured && !step.distances.empty();
+            for (const Distance& d : step.distances)
+            {
+                for (const int index : { d.first, d.second })
+                {
+                    const Target& ball = step.targets[index];
+                    int sameColor = 0;
+                    for (const Target& other : step.targets) sameColor += other.color == ball.color;
+                    clear = clear && (ball.onSpot || !ball.label.empty() || sameColor == 1);
+                }
+                clear = clear && d.first != d.second;
+            }
+        }
+        check(measured, "exercices : une mesure au metre partout");
+        check(clear, "exercices : billes a mesurer sans confusion possible");
+
+        Target spotBlue{ "Bleue", 178, 89 };
+        spotBlue.onSpot = true;
+        const Evaluation rough = evaluate({ { "Blanche", 150, 40 }, spotBlue },
+                                          { { "Blanche", 170, 55 }, { "Bleue", 178, 104 } });
+        check(rough.matches[0].seen, "exercices : bille posee a peu pres reconnue");
+        check(!rough.matches[1].seen, "exercices : couleur loin de son point signalee");
+
         const std::vector<Target> wanted = { { "Rouge", 100, 45 }, { "Rouge", 105.3, 45 }, { "Bleue", 178, 89 },
                                              { "Marron", 74, 89 } };
         const std::vector<Found> seen = { { "Rouge", 105.5, 45 }, { "Rouge", 99.8, 45 }, { "Rouge", 74.2, 89 },

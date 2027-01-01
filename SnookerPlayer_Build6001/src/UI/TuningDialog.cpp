@@ -8,16 +8,17 @@
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
-#include <QDoubleSpinBox>
 #include <QFile>
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QLineEdit>
 #include <QPainter>
 #include <QPushButton>
+#include <QRegularExpression>
+#include <QRegularExpressionValidator>
 #include <QSettings>
 #include <QSignalBlocker>
-#include <QSpinBox>
 #include <QTextStream>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -48,6 +49,15 @@ namespace
         return QColor("#888888");
     }
 
+    QLineEdit* numberField(const QString& hint, const QString& pattern)
+    {
+        QLineEdit* field = new QLineEdit();
+        field->setPlaceholderText(hint);
+        field->setValidator(new QRegularExpressionValidator(QRegularExpression(pattern), field));
+        field->setFixedWidth(190);
+        return field;
+    }
+
     double gap(const Found& a, const Found& b)
     {
         return std::hypot(a.x - b.x, a.y - b.y);
@@ -73,13 +83,14 @@ public:
 
     void show(const TableDimensions& table, const std::vector<Target>& targets,
               const std::vector<std::optional<Match>>& matches, const std::vector<Found>& extras,
-              bool ghostsOnly)
+              bool ghostsOnly, const std::vector<Distance>& distances)
     {
         m_table = table;
         m_targets = targets;
         m_matches = matches;
         m_extras = extras;
         m_ghostsOnly = ghostsOnly;
+        m_distances = distances;
         update();
     }
 
@@ -122,6 +133,14 @@ protected:
         font.setBold(true);
         font.setPixelSize(14);
         painter.setFont(font);
+
+        // Les billes a mesurer au metre sont reliees par un trait jaune.
+        painter.setPen(QPen(QColor("#f5d100"), 2.0, Qt::DashLine));
+        for (const Distance& distance : m_distances)
+        {
+            painter.drawLine(point(m_targets[distance.first].x, m_targets[distance.first].y),
+                             point(m_targets[distance.second].x, m_targets[distance.second].y));
+        }
 
         for (size_t i = 0; i < m_targets.size(); ++i)
         {
@@ -171,6 +190,7 @@ private:
     std::vector<std::optional<Match>> m_matches;
     std::vector<Found> m_extras;
     bool m_ghostsOnly = false;
+    std::vector<Distance> m_distances;
 };
 
 TuningDialog::TuningDialog(QWidget* parent)
@@ -179,9 +199,11 @@ TuningDialog::TuningDialog(QWidget* parent)
     setWindowTitle("Exercices de reglage");
     setStyleSheet(
         "QDialog { background-color: #000000; } QLabel, QCheckBox { color: #f5f5f5; font-size: 14px; }"
-        "QComboBox, QSpinBox, QDoubleSpinBox { background-color: #111316; color: #f5f5f5;"
+        "QComboBox { background-color: #111316; color: #f5f5f5;"
         "border: 1px solid #2a2d31; border-radius: 4px; padding: 4px; font-size: 14px; }"
         "QComboBox QAbstractItemView { background-color: #111316; color: #f5f5f5; }"
+        "QLineEdit { background-color: #ffffff; color: #000000; border: 2px solid #f5d100;"
+        "border-radius: 4px; padding: 6px; font-size: 18px; }"
         "QPushButton { background-color: #111316; color: #f5f5f5; border: 1px solid #2a2d31;"
         "border-radius: 5px; padding: 10px 18px; font-size: 14px; } QPushButton:hover { border-color: #1a9000; }"
         "QPushButton:disabled { color: #55585e; }");
@@ -308,16 +330,27 @@ std::vector<int> TuningDialog::camerasOf(const Step& step) const
 QString TuningDialog::placesOf(const Step& step) const
 {
     if (step.targets.empty()) return QString();
-    QStringList places;
+    QStringList lines;
+    if (step.kind == Kind::Seam)
+    {
+        lines << QString("Posez la blanche a 10 cm pres de la place du dessin "
+                         "(environ %1 cm de la bande cote baulk).").arg(step.targets[0].x, 0, 'f', 0);
+        return lines.join("\n");
+    }
+    QStringList spots;
+    bool loose = false;
     for (const Target& target : step.targets)
     {
-        const QString text = target.onSpot
-            ? ballName(target) + " : sur son point"
-            : ballName(target) + QString(" : %1 / %2").arg(target.x, 0, 'f', 0).arg(target.y, 0, 'f', 0);
-        if (step.kind != Kind::Seam || !places.contains(text)) places << text;
+        if (target.onSpot) spots << ballName(target);
+        else loose = true;
     }
-    return "Places en cm (depuis la bande cote baulk / depuis la bande cote jaune, au centre de la bille) :\n"
-        + places.join("   -   ");
+    if (loose) lines << "Posez les billes a peu pres comme sur le dessin : leur place n'a pas a etre mesuree.";
+    if (!spots.isEmpty()) lines << "Exactement sur leur point : " + spots.join(", ") + ".";
+    if (!step.distances.empty())
+    {
+        lines << "Puis mesurez au metre, de centre a centre, les billes reliees par le trait jaune.";
+    }
+    return lines.join("\n");
 }
 
 void TuningDialog::updateTitles()
@@ -379,18 +412,15 @@ void TuningDialog::showStep(int index)
     for (size_t i = 0; i < step.distances.size(); ++i)
     {
         const Distance& distance = step.distances[i];
-        QDoubleSpinBox* box = new QDoubleSpinBox();
-        box->setRange(0.0, 400.0);
-        box->setDecimals(1);
-        box->setSuffix(" cm");
-        box->setSpecialValueText("a mesurer");
-        box->setValue(state.tape[i]);
+        // Un champ de saisie vide : on clique et on tape, virgule ou point.
+        QLineEdit* box = numberField("tapez ici, en cm", "\\d{0,3}([.,]\\d{0,2})?");
+        if (state.tape[i] > 0.0) box->setText(QString::number(state.tape[i]).replace('.', ','));
         QLabel* difference = new QLabel();
         m_differences.push_back(difference);
         addRow(ballName(step.targets[distance.first]) + " - " + ballName(step.targets[distance.second])
-                   + ", au metre :", box, difference);
-        connect(box, &QDoubleSpinBox::valueChanged, this, [this, i](double value) {
-            m_states[m_index].tape[i] = value;
+                   + ", au metre (cm) :", box, difference);
+        connect(box, &QLineEdit::textEdited, this, [this, i](const QString& text) {
+            m_states[m_index].tape[i] = QString(text).replace(',', '.').toDouble();
             m_unsaved = true;
             refresh();
         });
@@ -398,13 +428,11 @@ void TuningDialog::showStep(int index)
     if (step.kind == Kind::Potting)
     {
         auto addCount = [&](const QString& text, int State::*field) {
-            QSpinBox* box = new QSpinBox();
-            box->setRange(-1, 15);
-            box->setSpecialValueText("a noter");
-            box->setValue(state.*field);
+            QLineEdit* box = numberField("tapez le nombre", "1[0-5]|[0-9]");
+            if (state.*field >= 0) box->setText(QString::number(state.*field));
             addRow(text, box, nullptr);
-            connect(box, &QSpinBox::valueChanged, this, [this, field](int value) {
-                m_states[m_index].*field = value;
+            connect(box, &QLineEdit::textEdited, this, [this, field](const QString& text) {
+                m_states[m_index].*field = text.isEmpty() ? -1 : text.toInt();
                 m_unsaved = true;
                 refresh();
             });
@@ -488,7 +516,7 @@ QString TuningDialog::reportOf(int index) const
         }
         else if (!match->seen)
         {
-            problems << ballName(target) + QString(" non vue (%1 / %2)").arg(target.x, 0, 'f', 0).arg(target.y, 0, 'f', 0);
+            problems << ballName(target) + " non vue";
         }
         else if (match->found.color != target.color)
         {
@@ -497,15 +525,15 @@ QString TuningDialog::reportOf(int index) const
         else
         {
             ++seen;
-            farthest = std::max(farthest, match->errorCm);
+            if (target.onSpot) farthest = std::max(farthest, match->errorCm);
         }
     }
     for (int camera = 0; camera < 3; ++camera)
     {
         for (const Found& extra : state.extras[camera])
         {
-            problems << QString("bille en trop (%1) a %2 / %3").arg(QString::fromStdString(extra.color))
-                            .arg(extra.x, 0, 'f', 0).arg(extra.y, 0, 'f', 0);
+            problems << QString("bille en trop (%1), marquee ? sur le dessin")
+                            .arg(QString::fromStdString(extra.color));
         }
     }
 
@@ -517,7 +545,19 @@ QString TuningDialog::reportOf(int index) const
     {
         lines << QString("%1 bille(s) reconnue(s) sur %2.").arg(seen).arg(step.targets.size());
         if (!problems.isEmpty()) lines << "A revoir : " + problems.join(", ");
-        if (seen > 0) lines << QString("Plus grand ecart avec le dessin : %1 cm (pose a la main comprise).").arg(farthest, 0, 'f', 1);
+        if (farthest > 0.0)
+        {
+            lines << QString("Billes sur leur point : ecart le plus grand %1 cm (pose a la main comprise).")
+                         .arg(farthest, 0, 'f', 1);
+        }
+        for (size_t i = 0; i < step.distances.size(); ++i)
+        {
+            if (state.tape[i] <= 0.0)
+            {
+                lines << "Mesurez au metre et tapez votre mesure ci-dessous.";
+                break;
+            }
+        }
     }
     if (step.kind == Kind::Count && state.reds >= 0)
     {
@@ -541,7 +581,7 @@ void TuningDialog::refresh()
 
     std::vector<Found> extras;
     for (const auto& list : state.extras) extras.insert(extras.end(), list.begin(), list.end());
-    m_view->show(m_table, step.targets, state.matches, extras, step.kind == Kind::Ghosts);
+    m_view->show(m_table, step.targets, state.matches, extras, step.kind == Kind::Ghosts, step.distances);
 
     QString text = reportOf(m_index);
     if (!m_message.isEmpty()) text = text.isEmpty() ? m_message : m_message + "\n" + text;

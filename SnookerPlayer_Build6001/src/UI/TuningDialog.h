@@ -8,10 +8,8 @@
 
 class QCheckBox;
 class QComboBox;
-class QDoubleSpinBox;
 class QLabel;
 class QPushButton;
-class QSpinBox;
 class QTimer;
 class QVBoxLayout;
 class TuningTableView;
