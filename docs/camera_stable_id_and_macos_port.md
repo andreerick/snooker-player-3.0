@@ -221,3 +221,5 @@ Raccord cameras 1/2 (2027-01-01) : environ 1 cm d ecart apres rebranchement. cam
 camera 2 (rien ne bouge au bout baulk). Regler sur une BILLE, pas sur les marqueurs : ils sont plus
 hauts que la bille, le reglage marqueurs seul laissait 18 mm en longueur. Controle bille : 0 mm au
 milieu, 5 mm pres de la bande verte. La zone vue par les deux cameras va de 109 a 124 cm du baulk.
+Second affinage du raccord 1/2 (meme jour) : lignes des bandes et du bois a 1,3 mm pres au lieu
+de 2,8 mm, billes a 3 mm au plus.
