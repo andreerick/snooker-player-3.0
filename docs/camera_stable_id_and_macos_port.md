@@ -189,3 +189,7 @@ Raccord cameras 2/3 : la camera 3 etait decalee de 12 mm en travers ; camera_2.y
 deplace de 10 mm vers le bord vert (ecart restant environ 2 mm, billes alignees a
 l ecran). L ecart d environ 1 cm dans la longueur sur les marqueurs est normal
 (parallaxe : ils sont plus hauts que le centre des billes).
+
+Raccord 2/3 affine avec la bille blanche en deux positions sur le raccord (2027-01-01) :
+camera_2.yml ajuste (-5 mm au raccord, 0 a la noire, +3,5 mm vers le bord vert) ; les deux
+cameras placent la bille au meme endroit a 1 mm pres. Methode a reutiliser pour le raccord 1/2.
