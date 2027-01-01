@@ -59,6 +59,11 @@ add_library(MesureVision STATIC
     SnookerGeometry.h
     CameraRegistry.cpp
     CameraRegistry.h
+    MarkerCalibration.cpp
+    MarkerCalibration.h
+    TuningExercises.cpp
+    TuningExercises.h
+    TableDimensions.h
 )
 target_include_directories(MesureVision PUBLIC
     ${OpenCV_INCLUDE_DIRS}
@@ -216,6 +221,10 @@ qt_add_executable(SnookerPlayer
     SnookerPlayer_Build6001/src/UI/CameraSetup.cpp
     SnookerPlayer_Build6001/src/UI/CameraSetup.h
     SnookerPlayer_Build6001/src/UI/LiveTableDialog.cpp
+    SnookerPlayer_Build6001/src/UI/CameraCalibrationDialog.cpp
+    SnookerPlayer_Build6001/src/UI/CameraCalibrationDialog.h
+    SnookerPlayer_Build6001/src/UI/TuningDialog.cpp
+    SnookerPlayer_Build6001/src/UI/TuningDialog.h
     SnookerPlayer_Build6001/src/UI/LiveTableDialog.h
     SnookerPlayer_Build6001/src/UI/CameraEnumerator.h
     SnookerPlayer_Build6001/src/UI/UiUtils.cpp
@@ -294,8 +303,8 @@ if(APPLE)
         MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/macos/Info.plist.in"
     )
 
-    # SettingsDialog::launchCalibrationTool() cherche CalibrationTool a cote
-    # de l'executable principal (QCoreApplication::applicationDirPath()) --
+    # CalibrationTool (calibrage manuel a la souris, plus appele par les
+    # Parametres) reste range a cote de l'executable principal --
     # vrai sur Windows ou les deux .exe sortent dans le meme dossier, mais
     # plus une fois SnookerPlayer empaquete en .app : applicationDirPath()
     # pointe alors vers SnookerPlayer.app/Contents/MacOS, ou CalibrationTool

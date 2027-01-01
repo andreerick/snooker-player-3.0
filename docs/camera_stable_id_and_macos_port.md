@@ -223,3 +223,13 @@ hauts que la bille, le reglage marqueurs seul laissait 18 mm en longueur. Contro
 milieu, 5 mm pres de la bande verte. La zone vue par les deux cameras va de 109 a 124 cm du baulk.
 Second affinage du raccord 1/2 (meme jour) : lignes des bandes et du bois a 1,3 mm pres au lieu
 de 2,8 mm, billes a 3 mm au plus.
+
+## Calibrage dans l'application et exercices de reglage (2027-01-01)
+- "Calibrer..." ouvre CameraCalibrationDialog (remplace CalibrationTool) : cotes saisies, hauteur lue
+  dans la mire, calcul par les marqueurs (MarkerCalibration), ancien reglage garde a cote.
+- "Verifier l'alignement" : jonction bande/bois des deux cotes, 5 mm maximum. Sur les photos du matin :
+  cameras 1 et 2 dans la tolerance, camera 3 a 15-16 mm (reglage fin du raccord). Rien n'a ete change :
+  a recontroler camera branchee.
+- "Exercices de reglage..." : 26 etapes a l'ecran (TuningExercises, TuningDialog). Resultats et photos
+  dans le dossier "reglage" a cote de l'application. Pas encore essaye avec les cameras en direct.
+- Manuel de montage des nouveaux marqueurs : `manuel_nouveaux_qrcode.pdf`.

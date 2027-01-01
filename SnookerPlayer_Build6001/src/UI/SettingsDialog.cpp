@@ -2,7 +2,9 @@
 #include "SpeechAnnouncer.h"
 #include "UiUtils.h"
 #include "CameraMireDialog.h"
+#include "CameraCalibrationDialog.h"
 #include "LiveTableDialog.h"
+#include "TuningDialog.h"
 #include "CameraSetup.h"
 #include "TableDimensions.h"
 
@@ -20,7 +22,6 @@
 #include <QFile>
 #include <QScrollArea>
 #include <QSpinBox>
-#include <QProcess>
 #include <opencv2/videoio.hpp>
 
 namespace
@@ -86,40 +87,6 @@ namespace
     // renvoyer "non detectee" par erreur (le peripherique est deja
     // ouvert ailleurs) -- limitation connue, pas grave pour un simple
     // indicateur de statut consulte depuis les parametres.
-    // Lance CalibrationTool.exe (executable separe, voir CMakeLists.txt)
-    // sur la camera `index` en flux live -- meme dossier que
-    // SnookerPlayer.exe puisque c'est une cible soeur du meme projet
-    // CMake, generee au meme endroit.
-    void launchCalibrationTool(QWidget* parent, int position, int cameraIndex)
-    {
-#ifdef Q_OS_WIN
-        const QString toolName = "CalibrationTool.exe";
-#else
-        const QString toolName = "CalibrationTool";
-#endif
-        QString exePath = QCoreApplication::applicationDirPath() + "/" + toolName;
-        if (!QFile::exists(exePath))
-        {
-            QMessageBox box(QMessageBox::Warning, "Utilitaire camera",
-                toolName + " est introuvable a cote de l'executable principal.\n"
-                "Recompilez le projet (cible CalibrationTool).", QMessageBox::Ok, parent);
-            applyDarkTitleBar(&box);
-            box.setStyleSheet(
-                "QMessageBox { background-color: " + kBg + "; }"
-                "QLabel { color: " + kWhite + "; background: transparent; }"
-                "QPushButton { background-color: " + kPanel + "; color: " + kWhite + ";"
-                "border: 1px solid " + kBorder + "; border-radius: 5px; padding: 6px 16px; }"
-            );
-            box.exec();
-            return;
-        }
-        // 1er argument : la place au-dessus de la table (nom du fichier
-        // camera_N.yml) ; 2e : l'index de la camera a ouvrir.
-        QStringList args{ QString::number(position), QString::number(cameraIndex) };
-        // Le fichier camera_N.yml est ecrit dans le dossier courant : celui
-        // de l'application, ou l'assemblage des 3 cameras vient le lire.
-        QProcess::startDetached(exePath, args, QCoreApplication::applicationDirPath());
-    }
 }
 
 bool SettingsDialog::loadSpeechEnabled()
@@ -319,6 +286,15 @@ SettingsDialog::SettingsDialog(QWidget* parent)
         });
     cameraCard->addWidget(liveTableButton);
 
+    QPushButton* tuningButton = new QPushButton("Exercices de reglage...", content);
+    tuningButton->setStyleSheet(smallButtonStyle);
+    connect(tuningButton, &QPushButton::clicked, this, [this]()
+        {
+            TuningDialog dialog(this);
+            dialog.exec();
+        });
+    cameraCard->addWidget(tuningButton);
+
     // Chaque ligne = une PLACE au-dessus de la table (camera 1, 2, 3). La
     // camera branchee a cette place est retrouvee automatiquement (voir
     // CameraSetup) : on n'a plus a se soucier de son index systeme.
@@ -349,7 +325,14 @@ SettingsDialog::SettingsDialog(QWidget* parent)
         calibrateButton->setEnabled(detected);
         connect(calibrateButton, &QPushButton::clicked, this, [this, position, index]()
             {
-                launchCalibrationTool(this, position, index);
+                CameraCalibrationDialog dialog(position, index, this);
+                dialog.exec();
+                // La fenetre de calibrage peut avoir change les cotes.
+                const TableDimensions current = TableDimensions::load(
+                    QCoreApplication::applicationDirPath().toStdString());
+                if (auto* box = findChild<QSpinBox*>("tableLength")) box->setValue(current.junctionLengthMm);
+                if (auto* box = findChild<QSpinBox*>("tableWidth")) box->setValue(current.junctionWidthMm);
+                if (auto* box = findChild<QSpinBox*>("tableCushion")) box->setValue(current.cushionWidthMm);
             });
 
         QPushButton* mireButton = new QPushButton("Mire...", row);
@@ -419,6 +402,10 @@ SettingsDialog::SettingsDialog(QWidget* parent)
     QSpinBox* lengthBox = addDimension("Longueur (jonction bande/bois)", 2500, 4000, table.junctionLengthMm);
     QSpinBox* widthBox = addDimension("Largeur (jonction bande/bois)", 1200, 2100, table.junctionWidthMm);
     QSpinBox* cushionBox = addDimension("Largeur d'une bande", 20, 80, table.cushionWidthMm);
+
+    lengthBox->setObjectName("tableLength");
+    widthBox->setObjectName("tableWidth");
+    cushionBox->setObjectName("tableCushion");
 
     auto showPlaying = [playingLabel](const TableDimensions& current) {
         playingLabel->setText("Surface de jeu : "

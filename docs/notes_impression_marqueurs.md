@@ -32,3 +32,9 @@ Ce que l'on a appris en imprimant l'annexe du manuel (pages 8 et 9 de
   Prix relevees en octobre 2026 : PG-510 originale environ 20 EUR ;
   PG-512 compatible environ 21 EUR ; verifier la reference ecrite sur la
   cartouche en place avant d'acheter.
+
+## Modele pour une future installation (2027-01-01)
+`planche_marqueurs_60mm_trait.pdf` : carre noir de 60 mm, carte de 80 x 90 mm, bande blanche de
+20 mm en bas avec un trait noir au centre. Bas de la carte contre la jonction bande/bois : le centre
+du carre est alors a 50 mm de la jonction (a donner au calibrage). Imprimer en paysage, a 100 %.
+La table actuelle garde les anciens marqueurs ; les anciennes planches restent dans ce dossier.

@@ -3,6 +3,9 @@
 #include "TableCapture.h"
 #include "BallDetector.h"
 #include "RedPotCounter.h"
+#include "MarkerCalibration.h"
+#include "TuningExercises.h"
+#include <opencv2/objdetect/aruco_detector.hpp>
 
 #include <cstdio>
 #include <filesystem>
@@ -213,6 +216,84 @@ int main()
         check(!eyes.personOnTable(cloth), "billes seules : personne");
         cv::rectangle(cloth, cv::Rect(700, 450, 30, 187), cv::Scalar(40, 30, 30), cv::FILLED);
         check(eyes.personOnTable(cloth), "bras qui depasse : joueur sur la table");
+    }
+
+    // Calibrage par marqueurs, sur une image fabriquee vue bien a plat.
+    {
+        TableDimensions dims;
+        dims.junctionLengthMm = 3663;
+        dims.junctionWidthMm = 1870;
+        dims.cushionWidthMm = 48;
+        // Camera 1 : 10 pixels par cm, x depuis la jonction baulk vers la
+        // droite, y depuis la jonction jaune vers le bas.
+        const double s = 10.0, left = 100.0, top = 150.0;
+        cv::Mat photo(2170, 1600, CV_8UC3, cv::Scalar(60, 50, 60));
+        cv::rectangle(photo, cv::Rect(cvRound(left), cvRound(top), 1500, 1870), cv::Scalar(70, 140, 20), cv::FILLED);
+        const auto dictionary = cv::aruco::getPredefinedDictionary(cv::aruco::DICT_4X4_50);
+        for (int id = 1; id <= 4; ++id)
+        {
+            const MarkerCalibration::Marker plan = MarkerCalibration::markerPlan(id);
+            const cv::Point centre(cvRound(left + plan.fromEndMm), cvRound(plan.yellowSide ? top - 60 : top + 1870 + 60));
+            cv::rectangle(photo, cv::Rect(centre.x - 45, centre.y - 45, 90, 90), cv::Scalar(255, 255, 255), cv::FILLED);
+            cv::Mat marker, colour;
+            cv::aruco::generateImageMarker(dictionary, id, 60, marker);
+            cv::cvtColor(marker, colour, cv::COLOR_GRAY2BGR);
+            colour.copyTo(photo(cv::Rect(centre.x - 30, centre.y - 30, 60, 60)));
+        }
+        MarkerCalibration::Camera camera;
+        camera.markerHeightMm = 26.25; // a la hauteur des billes : pas de correction
+        const MarkerCalibration::Result result = MarkerCalibration::calibrate(photo, dims, camera);
+        check(result.ok && result.markers.size() == 4, "calibrage : 4 marqueurs");
+        check(std::abs(result.acrossMm - (1870 + 120)) < 4.0, "calibrage : ecart en travers retrouve");
+        if (result.ok)
+        {
+            std::vector<cv::Point2f> out;
+            const cv::Point2f pixel(static_cast<float>(left + 10 * (4.8 + 60.0)), static_cast<float>(top + 10 * (4.8 + 90.0)));
+            cv::perspectiveTransform(std::vector<cv::Point2f>{ pixel }, out, result.homography);
+            check(cv::norm(out[0] - cv::Point2f(60.f, 90.f)) < 0.3, "calibrage : un point du tapis a 3 mm pres");
+            check(MarkerCalibration::largestDifferenceMm(result.homography, photo.size(), result.homography,
+                                                         photo.size(), dims, 0) == 0.0, "calibrage : difference nulle");
+            const auto good = MarkerCalibration::checkJunction(photo, result.homography, photo.size(), dims, camera);
+            check(good.yellow.seen && good.green.seen && good.yellow.worstMm <= 3.0 && good.green.worstMm <= 3.0,
+                  "controle : jonctions a leur place");
+            // Reglage decale de 12 mm en travers : le controle doit le voir.
+            const cv::Mat shift = (cv::Mat_<double>(3, 3) << 1, 0, 0, 0, 1, 1.2, 0, 0, 1);
+            const auto bad = MarkerCalibration::checkJunction(photo, shift * result.homography, photo.size(), dims, camera);
+            check(bad.yellow.worstMm > 9.0 && bad.green.worstMm > 9.0, "controle : decalage de 12 mm vu");
+        }
+        check(!MarkerCalibration::calibrate(cv::Mat(1080, 1920, CV_8UC3, cv::Scalar(70, 140, 20)), dims, camera).ok,
+              "calibrage : refuse sans marqueurs");
+    }
+
+    {
+        using namespace TuningExercises;
+        const TableDimensions table;
+        bool inside = true;
+        for (const Step& step : steps(table))
+        {
+            for (const Target& t : step.targets)
+            {
+                inside = inside && t.x > 0.0 && t.x < table.playingLengthCm()
+                    && t.y > 0.0 && t.y < table.playingWidthCm();
+            }
+            for (const Distance& d : step.distances)
+            {
+                inside = inside && d.first < static_cast<int>(step.targets.size())
+                    && d.second < static_cast<int>(step.targets.size());
+            }
+        }
+        check(inside, "exercices : billes sur la table et distances valides");
+
+        const std::vector<Target> wanted = { { "Rouge", 100, 45 }, { "Rouge", 105.3, 45 }, { "Bleue", 178, 89 },
+                                             { "Marron", 74, 89 } };
+        const std::vector<Found> seen = { { "Rouge", 105.5, 45 }, { "Rouge", 99.8, 45 }, { "Rouge", 74.2, 89 },
+                                          { "Noire", 20, 20 } };
+        const Evaluation e = evaluate(wanted, seen);
+        check(e.matches[0].seen && e.matches[0].found.x < 101 && e.matches[1].seen && e.matches[1].found.x > 104,
+              "exercices : deux rouges collees bien associees");
+        check(!e.matches[2].seen, "exercices : bille absente signalee");
+        check(e.matches[3].seen && e.matches[3].found.color == "Rouge", "exercices : mauvaise couleur signalee");
+        check(e.extras.size() == 1 && e.extras[0].color == "Noire", "exercices : bille en trop signalee");
     }
 
     std::filesystem::remove_all(folder);
