@@ -1,5 +1,8 @@
 #include "BallDetector.h"
+#include <algorithm>
+#include <cmath>
 #include <iostream>
+#include <map>
 #include <set>
 
 // =====================================================================
@@ -216,12 +219,215 @@ std::vector<DetectedBall> BallDetector::detectBalls(
     return allBalls;
 }
 
+// =====================================================================
+// Detection sur un vrai tapis : tout ce qui n'a pas la couleur du tapis
+// est candidat, puis la couleur est jugee sur la bille entiere (un pixel
+// unique tombe souvent sur un reflet). Seuils releves sur la table avec
+// les cameras ELP (2027-01-01) : tapis H 69-76, verte H 84, bleue H 99,
+// marron H 10, rouge H 174, rose presque blanche.
+// =====================================================================
+namespace
+{
+    // Teinte dominante du tapis, ou -1 si l'image n'est pas surtout du tapis.
+    int clothHue(const cv::Mat& hsv)
+    {
+        int histogram[180] = {};
+        int total = 0;
+        for (int y = 0; y < hsv.rows; y += 4)
+        {
+            for (int x = 0; x < hsv.cols; x += 4)
+            {
+                const cv::Vec3b p = hsv.at<cv::Vec3b>(y, x);
+                if (p[2] < 10) continue; // zone sans image
+                ++total;
+                if (p[1] >= 110 && p[2] >= 40) ++histogram[p[0]];
+            }
+        }
+        const int best = static_cast<int>(std::max_element(histogram, histogram + 180) - histogram);
+        int near = 0;
+        for (int h = best - 6; h <= best + 6; ++h) near += histogram[(h + 180) % 180];
+        return (total > 0 && near > total * 0.4) ? best : -1;
+    }
+
+    std::string pixelColor(const cv::Vec3b& p)
+    {
+        const int h = p[0], s = p[1], v = p[2];
+        if (v < 60) return "Noire";
+        if (s < 90) return "";
+        if (h >= 165 || h <= 5) return "Rouge";
+        if (h <= 19) return (v >= 215 && h <= 7) ? "Rouge" : "Marron";
+        if (h <= 40) return "Jaune";
+        if (h >= 77 && h < 94) return "Verte";
+        if (h >= 94 && h <= 130) return "Bleue";
+        return "";
+    }
+
+    // Couleur d'un disque ; "Inconnue" si elle n'est pas nette (main, poche...).
+    std::string discColor(const cv::Mat& bgr, const cv::Mat& hsv, cv::Point2f center, float radius)
+    {
+        std::vector<int> saturation, value;
+        std::map<std::string, int> votes;
+        int red = 0, blue = 0, count = 0;
+        const float r = radius * 0.8f;
+        for (int y = cvFloor(center.y - r); y <= cvCeil(center.y + r); ++y)
+        {
+            for (int x = cvFloor(center.x - r); x <= cvCeil(center.x + r); ++x)
+            {
+                if (x < 0 || y < 0 || x >= hsv.cols || y >= hsv.rows) continue;
+                if (std::hypot(x - center.x, y - center.y) > r) continue;
+                const cv::Vec3b p = hsv.at<cv::Vec3b>(y, x);
+                saturation.push_back(p[1]);
+                value.push_back(p[2]);
+                blue += bgr.at<cv::Vec3b>(y, x)[0];
+                red += bgr.at<cv::Vec3b>(y, x)[2];
+                ++votes[pixelColor(p)];
+                ++count;
+            }
+        }
+        if (count == 0) return "Inconnue";
+        std::sort(saturation.begin(), saturation.end());
+        std::sort(value.begin(), value.end());
+
+        // Bille pale : blanche, ou rose (a peine plus rouge que bleue).
+        if (saturation[count / 2] < 80 && value[count / 2] > 190)
+        {
+            return (red - blue) / count >= 18 ? "Rose" : "Blanche";
+        }
+
+        std::string best = "Inconnue";
+        int bestVotes = 0;
+        for (const auto& vote : votes)
+        {
+            if (!vote.first.empty() && vote.second > bestVotes)
+            {
+                best = vote.first;
+                bestVotes = vote.second;
+            }
+        }
+        return bestVotes > count * 0.55 ? best : "Inconnue";
+    }
+
+    std::vector<DetectedBall> detectOnCloth(
+        const cv::Mat& bgr, const cv::Mat& hsv, int cloth, int minRadius, int maxRadius)
+    {
+        cv::Mat clothMask;
+        cv::inRange(hsv, cv::Scalar(cloth - 7, 110, 40), cv::Scalar(cloth + 7, 255, 255), clothMask);
+        cv::Mat noImage;
+        cv::inRange(bgr, cv::Scalar(0, 0, 0), cv::Scalar(0, 0, 0), noImage);
+        cv::Mat mask = ~(clothMask | noImage);
+        cv::morphologyEx(mask, mask, cv::MORPH_OPEN,
+                         cv::getStructuringElement(cv::MORPH_ELLIPSE, cv::Size(3, 3)));
+
+        std::vector<std::vector<cv::Point>> contours;
+        cv::findContours(mask, contours, cv::RETR_EXTERNAL, cv::CHAIN_APPROX_NONE);
+
+        std::vector<DetectedBall> balls;
+        std::vector<float> radii;
+        std::vector<cv::Rect> clusters;
+        const float smallest = minRadius * 0.8f;
+        for (const auto& contour : contours)
+        {
+            cv::Point2f center;
+            float radius = 0.f;
+            cv::minEnclosingCircle(contour, center, radius);
+            if (radius < smallest) continue;
+
+            const double fill = cv::contourArea(contour) / (CV_PI * radius * radius);
+            if (radius <= std::min(maxRadius, 2 * minRadius) && fill >= 0.65)
+            {
+                const cv::Moments m = cv::moments(contour);
+                if (m.m00 > 0) center = cv::Point2f(float(m.m10 / m.m00), float(m.m01 / m.m00));
+                const std::string color = discColor(bgr, hsv, center, radius);
+                if (color != "Inconnue")
+                {
+                    balls.push_back({ color, center, radius });
+                    radii.push_back(radius);
+                }
+            }
+            else
+            {
+                clusters.push_back(cv::boundingRect(contour));
+            }
+        }
+
+        // Billes qui se touchent (paquet de rouges) : cercles un par un.
+        std::sort(radii.begin(), radii.end());
+        const float typical = radii.empty() ? minRadius * 1.2f : radii[radii.size() / 2];
+        cv::Mat gray;
+        cv::cvtColor(bgr, gray, cv::COLOR_BGR2GRAY);
+        cv::GaussianBlur(gray, gray, cv::Size(3, 3), 0);
+        for (const cv::Rect& box : clusters)
+        {
+            const int pad = cvRound(typical);
+            const cv::Rect roi = cv::Rect(box.x - pad, box.y - pad, box.width + 2 * pad, box.height + 2 * pad)
+                                 & cv::Rect(0, 0, gray.cols, gray.rows);
+            std::vector<cv::Vec3f> circles;
+            cv::HoughCircles(gray(roi), circles, cv::HOUGH_GRADIENT, 1.0, typical * 1.6,
+                             60, 9, cvRound(typical * 0.8f), cvRound(typical * 1.2f));
+            for (const auto& c : circles)
+            {
+                const cv::Point2f center(c[0] + roi.x, c[1] + roi.y);
+                if (!mask.at<uchar>(cvRound(center.y), cvRound(center.x))) continue;
+                const std::string color = discColor(bgr, hsv, center, typical);
+                if (color != "Inconnue") balls.push_back({ color, center, typical });
+            }
+
+            // Rouge oubliee par les cercles : ce qu'il reste du paquet une
+            // fois les billes trouvees effacees.
+            cv::Mat rest = mask(roi).clone();
+            for (const auto& ball : balls)
+            {
+                cv::circle(rest, cv::Point(cvRound(ball.pixelPosition.x) - roi.x, cvRound(ball.pixelPosition.y) - roi.y),
+                           cvRound(ball.radius * 1.05f), cv::Scalar(0), cv::FILLED);
+            }
+            cv::morphologyEx(rest, rest, cv::MORPH_OPEN,
+                             cv::getStructuringElement(cv::MORPH_ELLIPSE, cv::Size(5, 5)));
+            std::vector<std::vector<cv::Point>> leftovers;
+            cv::findContours(rest, leftovers, cv::RETR_EXTERNAL, cv::CHAIN_APPROX_NONE);
+            for (const auto& contour : leftovers)
+            {
+                const double area = cv::contourArea(contour);
+                if (area < 0.45 * CV_PI * typical * typical || area > 1.5 * CV_PI * typical * typical) continue;
+                const cv::Moments m = cv::moments(contour);
+                const cv::Point2f center(float(m.m10 / m.m00) + roi.x, float(m.m01 / m.m00) + roi.y);
+                if (discColor(bgr, hsv, center, typical * 0.8f) == "Rouge")
+                {
+                    balls.push_back({ "Rouge", center, typical });
+                }
+            }
+        }
+
+        // Une seule bille par couleur, sauf les rouges : la plus ronde (la
+        // premiere trouvee parmi les billes isolees) est gardee.
+        std::set<std::string> seen;
+        std::vector<DetectedBall> unique;
+        for (const auto& ball : balls)
+        {
+            if (ball.colorName != "Rouge" && !seen.insert(ball.colorName).second) continue;
+            unique.push_back(ball);
+        }
+        return unique;
+    }
+}
+
 std::vector<DetectedBall> BallDetector::detectBallsCombined(
     const cv::Mat& frame,
     int minRadius,
     int maxRadius
 ) const
 {
+    if (!frame.empty())
+    {
+        cv::Mat hsv;
+        cv::cvtColor(frame, hsv, cv::COLOR_BGR2HSV);
+        const int cloth = clothHue(hsv);
+        if (cloth >= 0)
+        {
+            return detectOnCloth(frame, hsv, cloth, minRadius, maxRadius);
+        }
+    }
+
+    // Pas de tapis reconnu : ancienne methode, par plages de couleur.
     std::vector<DetectedBall> combined = detectBalls(frame, minRadius, maxRadius);
 
     std::set<std::string> foundColors;

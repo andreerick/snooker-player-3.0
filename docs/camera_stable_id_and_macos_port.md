@@ -193,3 +193,9 @@ l ecran). L ecart d environ 1 cm dans la longueur sur les marqueurs est normal
 Raccord 2/3 affine avec la bille blanche en deux positions sur le raccord (2027-01-01) :
 camera_2.yml ajuste (-5 mm au raccord, 0 a la noire, +3,5 mm vers le bord vert) ; les deux
 cameras placent la bille au meme endroit a 1 mm pres. Methode a reutiliser pour le raccord 1/2.
+
+Reconnaissance des couleurs (2027-01-01) : BallDetector::detectBallsCombined refait (tout ce qui
+n est pas du tapis, couleur jugee sur la bille entiere, cercles pour les paquets de rouges).
+Sur photos cameras 2+3 : 8 billes sur 8 et 15 rouges sur 15 (avant : jaune et blanche seules).
+Limites : objets poses sur la table parfois pris pour des billes ; camera 1 et suivi en match
+pas encore testes. Photos de test : calibration/test_couleurs_*.png (non versionnees).
