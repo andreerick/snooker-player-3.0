@@ -199,3 +199,10 @@ n est pas du tapis, couleur jugee sur la bille entiere, cercles pour les paquets
 Sur photos cameras 2+3 : 8 billes sur 8 et 15 rouges sur 15 (avant : jaune et blanche seules).
 Limites : objets poses sur la table parfois pris pour des billes ; camera 1 et suivi en match
 pas encore testes. Photos de test : calibration/test_couleurs_*.png (non versionnees).
+
+Tests cameras 2+3 apres la correction des couleurs (2027-01-01), tous reussis :
+1) 10 billes bien nommees, y compris contre une bande, collees entre elles et sur le raccord.
+2) Bille empochee (deux essais, photos avant/apres passees dans VisionGameBridge) : 1 point
+   compte, pas de fausse faute sur la blanche deplacee. Pas encore en direct dans l application
+   (suivi automatique affiche "bientot").
+3) Main en chevalet et queue au-dessus de la table : aucune bille inventee.
