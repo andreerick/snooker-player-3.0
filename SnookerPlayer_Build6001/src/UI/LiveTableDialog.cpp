@@ -36,6 +36,12 @@ LiveTableDialog::LiveTableDialog(QWidget* parent)
 
     QVBoxLayout* root = new QVBoxLayout(this);
 
+    m_count = new QLabel(this);
+    m_count->setAlignment(Qt::AlignCenter);
+    m_count->setStyleSheet("color: #ffe000; font-size: 34px; font-weight: bold;");
+    m_count->hide();
+    root->addWidget(m_count);
+
     m_video = new QLabel(this);
     m_video->setAlignment(Qt::AlignCenter);
     m_video->setMinimumSize(800, 400);
@@ -53,6 +59,26 @@ LiveTableDialog::LiveTableDialog(QWidget* parent)
     m_zonesBox = new QCheckBox("Montrer les limites des zones", this);
     m_zonesBox->setChecked(true);
     bottom->addWidget(m_zonesBox);
+    m_countBox = new QCheckBox("Compter les rouges empochees", this);
+    m_countBox->setToolTip("Le total se met a jour quand les billes sont arretees et que personne "
+                           "n'est au-dessus de la table. Une rouge retiree a la main est comptee aussi.");
+    bottom->addWidget(m_countBox);
+    m_resetButton = new QPushButton("Remettre a zero", this);
+    m_resetButton->setStyleSheet(
+        "QPushButton { background-color: #111316; color: #ffffff; border: 1px solid #2a2d31;"
+        "border-radius: 5px; padding: 8px 16px; } QPushButton:hover { border-color: #1a9000; }");
+    m_resetButton->hide();
+    bottom->addWidget(m_resetButton);
+    connect(m_resetButton, &QPushButton::clicked, this, [this]() { m_counter.reset(); });
+    connect(m_countBox, &QCheckBox::toggled, this, [this](bool on) {
+        m_counter.reset();
+        m_countedCameras = -1;
+        m_countClock.start();
+        m_count->setText("Rouges empochees : 0");
+        m_count->setVisible(on);
+        m_resetButton->setVisible(on);
+        m_timer->setInterval(on ? 100 : 200);
+    });
     bottom->addStretch();
     QPushButton* closeButton = new QPushButton("Fermer", this);
     closeButton->setStyleSheet(
@@ -160,7 +186,63 @@ void LiveTableDialog::tick()
     {
         drawZones(view);
     }
+    if (m_countBox->isChecked())
+    {
+        cv::Mat none;
+        countReds(frames, raw ? none : view);
+    }
     showImage(view);
+}
+
+void LiveTableDialog::countReds(const cv::Mat (&frames)[3], cv::Mat& view)
+{
+    // Image de travail d'environ 1280 pixels de large, sans bordure.
+    const double scale = 1280.0 / m_tableCapture.zoneLimitsCm()[3];
+    const cv::Mat table = m_tableCapture.buildAvailableTableImage(frames, scale);
+    if (table.empty())
+    {
+        return;
+    }
+
+    int cameras = 0;
+    for (int i = 0; i < 3; ++i)
+    {
+        if (m_live[i]) cameras |= 1 << i;
+    }
+    if (cameras != m_countedCameras)
+    {
+        m_counter.rebase();
+        m_countedCameras = cameras;
+    }
+
+    const std::vector<DetectedBall> balls = m_detector.detectBallsCombined(table, 8, 40);
+    const bool person = m_detector.personOnTable(table);
+    m_counter.update(balls, person, m_countClock.elapsed() / 1000.0);
+
+    QString text = QString("Rouges empochees : %1").arg(m_counter.potted());
+    text += m_counter.upToDate() ? "  -  compte a jour"
+                                 : (person ? "  -  joueur sur la table..." : "  -  billes en mouvement...");
+    if (cameras != 7)
+    {
+        text += "\nAttention : une partie de la table n'est pas vue, le compte peut etre faux.";
+    }
+    m_count->setTextFormat(Qt::PlainText);
+    m_count->setText(text);
+
+    if (view.empty())
+    {
+        return;
+    }
+    const double ratio = kViewPixelsPerCm / scale;
+    const double margin = kViewMarginCm * kViewPixelsPerCm;
+    for (const auto& ball : balls)
+    {
+        const cv::Point center(cvRound(ball.pixelPosition.x * ratio + margin),
+                               cvRound(ball.pixelPosition.y * ratio + margin));
+        cv::circle(view, center, cvRound(ball.radius * ratio) + 4, cv::Scalar(255, 255, 255), 1, cv::LINE_AA);
+        cv::putText(view, ball.colorName, center + cv::Point(-28, -24), cv::FONT_HERSHEY_SIMPLEX, 0.6,
+                    cv::Scalar(255, 255, 255), 1, cv::LINE_AA);
+    }
 }
 
 cv::Mat LiveTableDialog::sideBySide(const cv::Mat (&frames)[3]) const

@@ -45,6 +45,8 @@ add_library(MesureVision STATIC
     CameraCalibration.h
     BallDetector.cpp
     BallDetector.h
+    RedPotCounter.cpp
+    RedPotCounter.h
     BallTracker.cpp
     BallTracker.h
     BallMapRecorder.cpp

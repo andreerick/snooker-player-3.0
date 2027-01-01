@@ -2,6 +2,7 @@
 // images fabriquees (aucune camera necessaire). Lance par ctest.
 #include "TableCapture.h"
 #include "BallDetector.h"
+#include "RedPotCounter.h"
 
 #include <cstdio>
 #include <filesystem>
@@ -179,6 +180,40 @@ int main()
     check(TableDimensions::load(folder.string()).junctionLengthMm == 3663, "table.yml relu");
     capture.setTableDimensions(TableDimensions::load(folder.string()));
     check(capture.buildFullTableImage(images[0], images[1], images[2]).cols == 3573, "plan a la longueur mesuree");
+
+    // Compte des rouges empochees.
+    {
+        RedPotCounter counter;
+        double t = 0.0;
+        const DetectedBall white{ "Blanche", { 600.f, 300.f }, 9.f };
+        const DetectedBall red1{ "Rouge", { 300.f, 200.f }, 9.f };
+        const DetectedBall red2{ "Rouge", { 900.f, 400.f }, 9.f };
+        auto feed = [&](const std::vector<DetectedBall>& balls, bool person, int images) {
+            for (int i = 0; i < images; ++i) counter.update(balls, person, t += 0.2);
+        };
+        feed({ white, red1, red2 }, false, 10);
+        check(counter.potted() == 0 && counter.upToDate(), "compte : depart");
+        feed({ white, red1 }, true, 10);
+        check(counter.potted() == 0 && !counter.upToDate(), "compte : rien tant qu'un joueur est la");
+        feed({ white, red1 }, false, 10);
+        check(counter.potted() == 1, "compte : une rouge empochee");
+        feed({ white }, false, 10);
+        check(counter.potted() == 2, "compte : deux rouges empochees");
+        feed({ white, red1 }, false, 10);
+        check(counter.potted() == 1, "compte : rouge seulement masquee, corrigee");
+        counter.rebase();
+        feed({ white }, false, 10);
+        check(counter.potted() == 1, "compte : camera perdue, total garde");
+        counter.reset();
+        check(counter.potted() == 0, "compte : remise a zero");
+
+        cv::Mat cloth(637, 1280, CV_8UC3, cv::Scalar(70, 140, 20));
+        cv::circle(cloth, { 400, 300 }, 9, cv::Scalar(40, 40, 220), cv::FILLED);
+        BallDetector eyes;
+        check(!eyes.personOnTable(cloth), "billes seules : personne");
+        cv::rectangle(cloth, cv::Rect(700, 450, 30, 187), cv::Scalar(40, 30, 30), cv::FILLED);
+        check(eyes.personOnTable(cloth), "bras qui depasse : joueur sur la table");
+    }
 
     std::filesystem::remove_all(folder);
     std::cout << g_checks - g_failures << "/" << g_checks << " verifications reussies" << std::endl;

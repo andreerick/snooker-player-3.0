@@ -58,6 +58,10 @@ public:
     // le tapis (ex: Verte sur un tapis vert) : la couleur seule fusionne
     // bille et fond en un seul bloc non circulaire, alors que la forme
     // retrouve le contour et n'echantillonne la couleur qu'au centre.
+    // Vrai si un bras, une main ou une queue depasse au-dessus du tapis
+    // (grande forme qui sort de la surface de jeu).
+    bool personOnTable(const cv::Mat& frame) const;
+
     std::vector<DetectedBall> detectBallsCombined(
         const cv::Mat& frame,
         int minRadius,

@@ -206,3 +206,13 @@ Tests cameras 2+3 apres la correction des couleurs (2027-01-01), tous reussis :
    compte, pas de fausse faute sur la blanche deplacee. Pas encore en direct dans l application
    (suivi automatique affiche "bientot").
 3) Main en chevalet et queue au-dessus de la table : aucune bille inventee.
+
+Main et manche (2027-01-01) : une forme qui n est pas du tapis et sort de la table (bras, queue)
+n est plus prise pour une bille rose ou noire. Verifie sur video : 0 bille inventee.
+
+Comptage des rouges empochees (2027-01-01) : case "Compter les rouges empochees" dans
+"Table en direct" (Reglages). Classe RedPotCounter : on compte les rouges qui manquent quand les
+billes sont a l arret et que personne n est au-dessus de la table (le suivi de trajectoire ratait
+une bille rapide). Verifie sur les videos des essais (2 sur 2, 4 sur 4), pas encore essaye en
+direct dans l application. Une rouge retiree a la main est comptee. Le total n alimente pas
+encore le score des joueurs.

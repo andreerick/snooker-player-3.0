@@ -1,5 +1,7 @@
 #pragma once
 
+#include "BallDetector.h"
+#include "RedPotCounter.h"
 #include "TableCapture.h"
 
 #include <QDialog>
@@ -10,6 +12,7 @@
 class QLabel;
 class QTimer;
 class QCheckBox;
+class QPushButton;
 
 // =====================================================================
 // LiveTableDialog ("Table en direct")
@@ -34,6 +37,8 @@ private:
     // Images des cameras telles quelles, cote a cote (sans assemblage).
     cv::Mat sideBySide(const cv::Mat (&frames)[3]) const;
     void showImage(const cv::Mat& image);
+    // Compte les rouges empochees et ecrit le nom de chaque bille sur la vue.
+    void countReds(const cv::Mat (&frames)[3], cv::Mat& view);
 
     TableCapture m_tableCapture;
     cv::VideoCapture m_captures[3];
@@ -47,6 +52,13 @@ private:
     QCheckBox* m_zonesBox = nullptr;
     QCheckBox* m_rawBox = nullptr;
     bool m_calibrated[3] = { false, false, false };
+    QCheckBox* m_countBox = nullptr;
+    QLabel* m_count = nullptr;
+    QPushButton* m_resetButton = nullptr;
+    BallDetector m_detector;
+    RedPotCounter m_counter;
+    QElapsedTimer m_countClock;
+    int m_countedCameras = -1;   // cameras vues a la derniere image comptee
     QElapsedTimer m_clock;
     double m_rate = 0.0;     // images assemblees par seconde
 };

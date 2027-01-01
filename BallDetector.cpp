@@ -291,7 +291,9 @@ namespace
         // Bille pale : blanche, ou rose (a peine plus rouge que bleue).
         if (saturation[count / 2] < 80 && value[count / 2] > 190)
         {
-            return (red - blue) / count >= 18 ? "Rose" : "Blanche";
+            if ((red - blue) / count < 18) return "Blanche";
+            if (value[count / 2] >= 235 && (red - blue) / count <= 70) return "Rose";
+            return "Inconnue"; // peau
         }
 
         std::string best = "Inconnue";
@@ -307,6 +309,33 @@ namespace
         return bestVotes > count * 0.55 ? best : "Inconnue";
     }
 
+    // Bras, main ou objet qui depasse du tapis : grand, relie au bord, et pas
+    // un paquet de rouges. Rien n'y est cherche, sinon la main devient la
+    // rose et la manche la noire.
+    bool comesFromOutside(const cv::Mat& hsv, const cv::Mat& outside,
+                          const std::vector<cv::Point>& contour, int minRadius)
+    {
+        const double ball = CV_PI * 1.44 * minRadius * minRadius;
+        if (cv::contourArea(contour) < 3.0 * ball) return false;
+
+        cv::Mat shape = cv::Mat::zeros(hsv.size(), CV_8U);
+        cv::drawContours(shape, std::vector<std::vector<cv::Point>>{ contour }, 0, cv::Scalar(255), cv::FILLED);
+        if (cv::countNonZero(shape & outside) == 0) return false;
+
+        const cv::Rect box = cv::boundingRect(contour);
+        int red = 0, total = 0;
+        for (int y = box.y; y < box.y + box.height; ++y)
+        {
+            for (int x = box.x; x < box.x + box.width; ++x)
+            {
+                if (!shape.at<uchar>(y, x)) continue;
+                ++total;
+                if (pixelColor(hsv.at<cv::Vec3b>(y, x)) == "Rouge") ++red;
+            }
+        }
+        return red < total / 2;
+    }
+
     std::vector<DetectedBall> detectOnCloth(
         const cv::Mat& bgr, const cv::Mat& hsv, int cloth, int minRadius, int maxRadius)
     {
@@ -315,8 +344,12 @@ namespace
         cv::Mat noImage;
         cv::inRange(bgr, cv::Scalar(0, 0, 0), cv::Scalar(0, 0, 0), noImage);
         cv::Mat mask = ~(clothMask | noImage);
+        const int thin = std::max(3, (minRadius - 1) | 1);
         cv::morphologyEx(mask, mask, cv::MORPH_OPEN,
-                         cv::getStructuringElement(cv::MORPH_ELLIPSE, cv::Size(3, 3)));
+                         cv::getStructuringElement(cv::MORPH_ELLIPSE, cv::Size(thin, thin)));
+        cv::Mat outside;
+        cv::dilate(noImage, outside, cv::Mat(), cv::Point(-1, -1), 3);
+        cv::rectangle(outside, cv::Rect(0, 0, outside.cols, outside.rows), cv::Scalar(255), 5);
 
         std::vector<std::vector<cv::Point>> contours;
         cv::findContours(mask, contours, cv::RETR_EXTERNAL, cv::CHAIN_APPROX_NONE);
@@ -344,7 +377,7 @@ namespace
                     radii.push_back(radius);
                 }
             }
-            else
+            else if (!comesFromOutside(hsv, outside, contour, minRadius))
             {
                 clusters.push_back(cv::boundingRect(contour));
             }
@@ -459,4 +492,35 @@ std::vector<DetectedBall> BallDetector::detectBallsCombined(
     }
 
     return combined;
+}
+bool BallDetector::personOnTable(const cv::Mat& frame) const
+{
+    if (frame.empty()) return false;
+    cv::Mat hsv;
+    cv::cvtColor(frame, hsv, cv::COLOR_BGR2HSV);
+    const int hue = clothHue(hsv);
+    if (hue < 0) return true; // le tapis est surtout cache
+
+    cv::Mat cloth, outside;
+    cv::inRange(hsv, cv::Scalar(hue - 11, 100, 30), cv::Scalar(hue + 11, 255, 255), cloth);
+    cv::inRange(frame, cv::Scalar(0, 0, 0), cv::Scalar(0, 0, 0), outside);
+    cv::Mat other = ~(cloth | outside);
+    cv::morphologyEx(other, other, cv::MORPH_OPEN,
+                     cv::getStructuringElement(cv::MORPH_ELLIPSE, cv::Size(3, 3)));
+    cv::dilate(outside, outside, cv::Mat(), cv::Point(-1, -1), 4);
+    cv::rectangle(outside, cv::Rect(0, 0, outside.cols, outside.rows), cv::Scalar(255), 12);
+
+    std::vector<std::vector<cv::Point>> shapes;
+    cv::findContours(other, shapes, cv::RETR_EXTERNAL, cv::CHAIN_APPROX_NONE);
+    const int longest = cvRound(frame.cols * 0.07); // environ 25 cm sur la table
+    for (const auto& shape : shapes)
+    {
+        const cv::Rect box = cv::boundingRect(shape);
+        if (std::max(box.width, box.height) < longest) continue;
+        for (const auto& point : shape)
+        {
+            if (outside.at<uchar>(point)) return true;
+        }
+    }
+    return false;
 }
