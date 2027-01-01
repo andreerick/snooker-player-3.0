@@ -213,6 +213,11 @@ n est plus prise pour une bille rose ou noire. Verifie sur video : 0 bille inven
 Comptage des rouges empochees (2027-01-01) : case "Compter les rouges empochees" dans
 "Table en direct" (Reglages). Classe RedPotCounter : on compte les rouges qui manquent quand les
 billes sont a l arret et que personne n est au-dessus de la table (le suivi de trajectoire ratait
-une bille rapide). Verifie sur les videos des essais (2 sur 2, 4 sur 4), pas encore essaye en
-direct dans l application. Une rouge retiree a la main est comptee. Le total n alimente pas
+une bille rapide). Verifie sur les videos des essais (2 sur 2, 4 sur 4) puis en direct dans
+l application avec les cameras 2+3 (4 sur 4). Une rouge retiree a la main est comptee. Le total n alimente pas
 encore le score des joueurs.
+
+Raccord cameras 1/2 (2027-01-01) : environ 1 cm d ecart apres rebranchement. camera_0.yml regle sur
+camera 2 (rien ne bouge au bout baulk). Regler sur une BILLE, pas sur les marqueurs : ils sont plus
+hauts que la bille, le reglage marqueurs seul laissait 18 mm en longueur. Controle bille : 0 mm au
+milieu, 5 mm pres de la bande verte. La zone vue par les deux cameras va de 109 a 124 cm du baulk.
