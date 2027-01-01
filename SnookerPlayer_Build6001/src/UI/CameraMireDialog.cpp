@@ -1,6 +1,7 @@
 #include "CameraMireDialog.h"
 #include "TableDimensions.h"
 #include "UiUtils.h"
+#include "GuideDialog.h"
 #include "CameraSetup.h"
 
 #include <QCheckBox>
@@ -225,6 +226,11 @@ CameraMireDialog::CameraMireDialog(int cameraIndex, QWidget* parent)
         "QPushButton:hover { border-color: " + kGreen + "; }"
     );
     connect(closeButton, &QPushButton::clicked, this, &QDialog::accept);
+    QPushButton* guideButton = new QPushButton("Guide...", this);
+    guideButton->setStyleSheet(closeButton->styleSheet());
+    guideButton->setAutoDefault(false);
+    connect(guideButton, &QPushButton::clicked, this, [this]() { Guide::open(this, Guide::kMire); });
+    options->addWidget(guideButton);
     options->addWidget(closeButton);
     root->addLayout(options);
 

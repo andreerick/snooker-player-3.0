@@ -5,6 +5,7 @@
 #include "CameraCalibrationDialog.h"
 #include "LiveTableDialog.h"
 #include "TuningDialog.h"
+#include "GuideDialog.h"
 #include "CameraSetup.h"
 #include "TableDimensions.h"
 
@@ -285,6 +286,11 @@ SettingsDialog::SettingsDialog(QWidget* parent)
             dialog.exec();
         });
     cameraCard->addWidget(liveTableButton);
+
+    QPushButton* guideButton = new QPushButton("Guide d'installation...", content);
+    guideButton->setStyleSheet(smallButtonStyle);
+    connect(guideButton, &QPushButton::clicked, this, [this]() { Guide::open(this, Guide::kSommaire); });
+    cameraCard->addWidget(guideButton);
 
     QPushButton* tuningButton = new QPushButton("Exercices de reglage...", content);
     tuningButton->setStyleSheet(smallButtonStyle);

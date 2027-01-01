@@ -1,6 +1,7 @@
 #include "CameraCalibrationDialog.h"
 #include "CameraSetup.h"
 #include "UiUtils.h"
+#include "GuideDialog.h"
 
 #include <QCoreApplication>
 #include <QDateTime>
@@ -41,6 +42,18 @@ CameraCalibrationDialog::CameraCalibrationDialog(int position, int openCvIndex, 
         "Posez les marqueurs aux places du manuel, ne laissez rien sur le bord, puis prenez la photo.", this);
     intro->setWordWrap(true);
     root->addWidget(intro);
+
+    QHBoxLayout* guide = new QHBoxLayout();
+    for (const auto& [text, slide] : { std::pair{ "Guide : les QR codes", Guide::kQrCodes },
+                                       std::pair{ "Guide : le calibrage", Guide::kCalibrage } })
+    {
+        QPushButton* button = new QPushButton(text, this);
+        button->setAutoDefault(false);
+        connect(button, &QPushButton::clicked, this, [this, slide = slide]() { Guide::open(this, slide); });
+        guide->addWidget(button);
+    }
+    guide->addStretch();
+    root->addLayout(guide);
 
     // Une cote jamais saisie reste "a mesurer" : on n'en propose aucune.
     auto addValue = [&](const QString& text, int minimum, int maximum, int value, bool known) {

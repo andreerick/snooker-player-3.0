@@ -225,6 +225,8 @@ qt_add_executable(SnookerPlayer
     SnookerPlayer_Build6001/src/UI/CameraCalibrationDialog.h
     SnookerPlayer_Build6001/src/UI/TuningDialog.cpp
     SnookerPlayer_Build6001/src/UI/TuningDialog.h
+    SnookerPlayer_Build6001/src/UI/GuideDialog.cpp
+    SnookerPlayer_Build6001/src/UI/GuideDialog.h
     SnookerPlayer_Build6001/src/UI/LiveTableDialog.h
     SnookerPlayer_Build6001/src/UI/CameraEnumerator.h
     SnookerPlayer_Build6001/src/UI/UiUtils.cpp
@@ -337,6 +339,7 @@ endif()
 # au chemin source : ce projet n'a pas encore d'etape de deploiement/
 # packaging, tout tourne depuis l'arbre source en dev.
 target_compile_definitions(SnookerPlayer PRIVATE
+    GUIDE_DIR_PATH="${CMAKE_CURRENT_SOURCE_DIR}/assets/guide"
     RULES_TEXT_PATH="${CMAKE_CURRENT_SOURCE_DIR}/docs/reglement_snooker/Regles_officielles_snooker_FR_sept2024.txt"
     HOME_SCREEN_IMAGE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/assets/accueil_v3.png"
     EXERCISE_2_IMAGE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/assets/exercice_2_the_t.png"
