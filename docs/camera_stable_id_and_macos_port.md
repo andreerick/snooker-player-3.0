@@ -179,3 +179,13 @@ sans assemblage) et bordure de 15 cm autour de la surface de jeu dans la vue
 assemblee, pour voir les poches (`buildAvailableTableImage(..., marginCm)`).
 Cameras 1 et 2 essayees en direct : environ 5 images/s. Bordure pas encore
 verifiee a l'ecran.
+
+Camera 3 calibree (`camera_2.yml`, marqueurs 7-10, inclinaison 13,5) : ecart en
+travers 1980 mm ; bout noir a 6 mm, point noir a 2 mm, point rose a 6 mm des
+cotes attendues. Les rallonges actives de 10 m changent l'identifiant de la
+prise (camera 3 : 0x14430000, ajustee a la main dans settings.ini).
+
+Raccord cameras 2/3 : la camera 3 etait decalee de 12 mm en travers ; camera_2.yml
+deplace de 10 mm vers le bord vert (ecart restant environ 2 mm, billes alignees a
+l ecran). L ecart d environ 1 cm dans la longueur sur les marqueurs est normal
+(parallaxe : ils sont plus hauts que le centre des billes).
