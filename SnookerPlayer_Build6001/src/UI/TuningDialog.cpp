@@ -419,7 +419,7 @@ void TuningDialog::showStep(int index)
         m_differences.push_back(difference);
         addRow(ballName(step.targets[distance.first]) + " - " + ballName(step.targets[distance.second])
                    + ", au metre (cm) :", box, difference);
-        connect(box, &QLineEdit::textEdited, this, [this, i](const QString& text) {
+        connect(box, &QLineEdit::textChanged, this, [this, i](const QString& text) {
             m_states[m_index].tape[i] = QString(text).replace(',', '.').toDouble();
             m_unsaved = true;
             refresh();
@@ -431,7 +431,7 @@ void TuningDialog::showStep(int index)
             QLineEdit* box = numberField("tapez le nombre", "1[0-5]|[0-9]");
             if (state.*field >= 0) box->setText(QString::number(state.*field));
             addRow(text, box, nullptr);
-            connect(box, &QLineEdit::textEdited, this, [this, field](const QString& text) {
+            connect(box, &QLineEdit::textChanged, this, [this, field](const QString& text) {
                 m_states[m_index].*field = text.isEmpty() ? -1 : text.toInt();
                 m_unsaved = true;
                 refresh();
