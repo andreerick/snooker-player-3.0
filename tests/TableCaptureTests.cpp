@@ -325,6 +325,21 @@ int main()
         check(e.extras.size() == 1 && e.extras[0].color == "Noire", "exercices : bille en trop signalee");
     }
 
+    // Rose tres eclairee (caméra 3, 2027-01-02 : ecart rouge-bleu de 74),
+    // et un disque couleur de peau un peu moins clair, qui doit rester ignore.
+    {
+        cv::Mat cloth(360, 640, CV_8UC3);
+        cv::Mat green;
+        cv::cvtColor(cv::Mat(1, 1, CV_8UC3, cv::Scalar(72, 230, 150)), green, cv::COLOR_HSV2BGR);
+        cloth.setTo(cv::Scalar(green.at<cv::Vec3b>(0, 0)[0], green.at<cv::Vec3b>(0, 0)[1],
+                               green.at<cv::Vec3b>(0, 0)[2]));
+        cv::circle(cloth, { 200, 180 }, 11, cv::Scalar(181, 190, 255), cv::FILLED);
+        cv::circle(cloth, { 420, 180 }, 11, cv::Scalar(165, 175, 240), cv::FILLED);
+        const std::vector<DetectedBall> balls = BallDetector().detectBallsCombined(cloth, 8, 40);
+        check(balls.size() == 1 && balls[0].colorName == "Rose" && balls[0].pixelPosition.x < 300,
+              "rose tres eclairee reconnue, peau ignoree");
+    }
+
     std::filesystem::remove_all(folder);
     std::cout << g_checks - g_failures << "/" << g_checks << " verifications reussies" << std::endl;
     return g_failures == 0 ? 0 : 1;

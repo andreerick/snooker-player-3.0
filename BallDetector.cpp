@@ -292,7 +292,9 @@ namespace
         if (saturation[count / 2] < 80 && value[count / 2] > 190)
         {
             if ((red - blue) / count < 18) return "Blanche";
-            if (value[count / 2] >= 235 && (red - blue) / count <= 70) return "Rose";
+            // Rose tres eclairee (camera 3) : ecart plus fort, mais image au blanc maximum.
+            const int reddish = value[count / 2] >= 250 ? 95 : 70;
+            if (value[count / 2] >= 235 && (red - blue) / count <= reddish) return "Rose";
             return "Inconnue"; // peau
         }
 
